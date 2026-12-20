@@ -1,167 +1,71 @@
 @extends('backend.layouts.master')
 
+@section('title', 'Users')
+
 @section('main-content')
- <!-- DataTales Example -->
- <div class="card shadow mb-4">
-     <div class="row">
-         <div class="col-md-12">
-            @include('backend.layouts.notification')
-         </div>
-     </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Users List</h6>
-      <a href="{{route('users.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add User</a>
-    </div>
-    <div class="card-body">
-      <div class="table-responsive">
-        <table class="table table-bordered" id="user-dataTable" width="100%" cellspacing="0">
-          <thead>
+    <x-admin.page-header title="Users" :subtitle="number_format($users->total()).' '.\Illuminate\Support\Str::plural('user', $users->total())">
+        <x-slot:actions>
+            <a href="{{ route('users.create') }}" class="btn-primary rounded-lg"><x-icon name="plus" class="size-4" /> Add user</a>
+        </x-slot:actions>
+    </x-admin.page-header>
+
+    <x-admin.table :paginator="$users">
+        <x-slot:toolbar>
+            <x-admin.search placeholder="Search name or email">
+                <x-admin.filter name="role" label="Any role" :options="['admin' => 'Admins', 'user' => 'Customers']" />
+                <x-admin.filter name="status" label="Any status" :options="['active' => 'Active', 'inactive' => 'Inactive']" />
+            </x-admin.search>
+        </x-slot:toolbar>
+
+        <thead>
             <tr>
-              <th>S.N.</th>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Photo</th>
-              <th>Join Date</th>
-              <th>Role</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tfoot>
-            <tr>
-                <th>S.N.</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Photo</th>
-                <th>Join Date</th>
+                <th>User</th>
                 <th>Role</th>
+                <th>Joined</th>
                 <th>Status</th>
-                <th>Action</th>
-              </tr>
-          </tfoot>
-          <tbody>
-            @foreach($users as $user)   
+                <th><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($users as $user)
                 <tr>
-                    <td>{{$user->id}}</td>
-                    <td>{{$user->name}}</td>
-                    <td>{{$user->email}}</td>
                     <td>
-                        @if($user->photo)
-                            <img src="{{$user->photo}}" class="img-fluid rounded-circle" style="max-width:50px" alt="{{$user->photo}}">
-                        @else
-                            <img src="{{asset('backend/img/avatar.png')}}" class="img-fluid rounded-circle" style="max-width:50px" alt="avatar.png">
-                        @endif
-                    </td>
-                    <td>{{(($user->created_at)? $user->created_at->diffForHumans() : '')}}</td>
-                    <td>{{$user->role}}</td>
-                    <td>
-                        @if($user->status=='active')
-                            <span class="badge badge-success">{{$user->status}}</span>
-                        @else
-                            <span class="badge badge-warning">{{$user->status}}</span>
-                        @endif
-                    </td>
-                    <td>
-                        <a href="{{route('users.edit',$user->id)}}" class="btn btn-primary btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="edit" data-placement="bottom"><i class="fas fa-edit"></i></a>
-                    <form method="POST" action="{{route('users.destroy',[$user->id])}}">
-                      @csrf 
-                      @method('delete')
-                          <button class="btn btn-danger btn-sm dltBtn" data-id={{$user->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
-                        </form>
-                    </td>
-                    {{-- Delete Modal --}}
-                    {{-- <div class="modal fade" id="delModal{{$user->id}}" tabindex="-1" role="dialog" aria-labelledby="#delModal{{$user->id}}Label" aria-hidden="true">
-                        <div class="modal-dialog" role="document">
-                          <div class="modal-content">
-                            <div class="modal-header">
-                              <h5 class="modal-title" id="#delModal{{$user->id}}Label">Delete user</h5>
-                              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                              </button>
+                        <div class="flex items-center gap-3">
+                            <x-admin.thumb :src="$user->photo" :alt="$user->name" size="size-9" round />
+                            <div class="min-w-0">
+                                <a href="{{ route('users.edit', $user->id) }}" class="block max-w-xs truncate font-medium text-stone-900 hover:underline">{{ $user->name }}</a>
+                                <span class="block max-w-xs truncate text-xs text-stone-500">{{ $user->email }}</span>
                             </div>
-                            <div class="modal-body">
-                              <form method="post" action="{{ route('users.destroy',$user->id) }}">
-                                @csrf 
-                                @method('delete')
-                                <button type="submit" class="btn btn-danger" style="margin:auto; text-align:center">Parmanent delete user</button>
-                              </form>
-                            </div>
-                          </div>
+                            @if ($user->id === auth()->id())
+                                <span class="badge bg-stone-100 text-stone-600">You</span>
+                            @endif
                         </div>
-                    </div> --}}
-                </tr>  
-            @endforeach
-          </tbody>
-        </table>
-        <span style="float:right">{{$users->links()}}</span>
-      </div>
-    </div>
-</div>
+                    </td>
+                    <td class="whitespace-nowrap">
+                        @if ($user->role === 'admin')
+                            <span class="inline-flex items-center gap-1.5 font-medium text-stone-900"><x-icon name="key" class="size-4 text-stone-500" /> Admin</span>
+                        @else
+                            Customer
+                        @endif
+                    </td>
+                    <td class="whitespace-nowrap">
+                        @if ($user->created_at)
+                            <time datetime="{{ $user->created_at->toIso8601String() }}" title="{{ $user->created_at->format('M j, Y g:i a') }}">{{ $user->created_at->format('M j, Y') }}</time>
+                        @else
+                            <span class="text-stone-400">—</span>
+                        @endif
+                    </td>
+                    <td><x-admin.status :value="$user->status" /></td>
+                    <td>
+                        <x-admin.actions :label="$user->name"
+                            :edit="route('users.edit', $user->id)"
+                            :delete="$user->id === auth()->id() ? null : route('users.destroy', $user->id)"
+                            confirm="Delete this user? Their account is removed and they can no longer sign in." />
+                    </td>
+                </tr>
+            @empty
+                <x-admin.empty title="No users yet" action="Add user" :action-url="route('users.create')" :colspan="5" />
+            @endforelse
+        </tbody>
+    </x-admin.table>
 @endsection
-
-@push('styles')
-  <link href="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/1.1.3/sweetalert.min.css" />
-  <style>
-      div.dataTables_wrapper div.dataTables_paginate{
-          display: none;
-      }
-  </style>
-@endpush
-
-@push('scripts')
-
-  <!-- Page level plugins -->
-  <script src="{{asset('backend/vendor/datatables/jquery.dataTables.min.js')}}"></script>
-  <script src="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.js')}}"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
-
-  <!-- Page level custom scripts -->
-  <script src="{{asset('backend/js/demo/datatables-demo.js')}}"></script>
-  <script>
-      
-      $('#user-dataTable').DataTable( {
-            "columnDefs":[
-                {
-                    "orderable":false,
-                    "targets":[6,7]
-                }
-            ]
-        } );
-
-        // Sweet alert
-
-        function deleteData(id){
-            
-        }
-  </script>
-  <script>
-      $(document).ready(function(){
-        $.ajaxSetup({
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            }
-        });
-          $('.dltBtn').click(function(e){
-            var form=$(this).closest('form');
-              var dataID=$(this).data('id');
-              // alert(dataID);
-              e.preventDefault();
-              swal({
-                    title: "Are you sure?",
-                    text: "Once deleted, you will not be able to recover this data!",
-                    icon: "warning",
-                    buttons: true,
-                    dangerMode: true,
-                })
-                .then((willDelete) => {
-                    if (willDelete) {
-                       form.submit();
-                    } else {
-                        swal("Your data is safe!");
-                    }
-                });
-          })
-      })
-  </script>
-@endpush

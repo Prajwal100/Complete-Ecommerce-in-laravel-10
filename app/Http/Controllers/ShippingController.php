@@ -13,10 +13,18 @@ class ShippingController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $shipping=Shipping::orderBy('id','DESC')->paginate(10);
-        return view('backend.shipping.index')->with('shippings',$shipping);
+        $search = trim((string) $request->input('search'));
+
+        $shippings = Shipping::query()
+            ->when($search !== '', fn ($q) => $q->where('type', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('backend.shipping.index', compact('shippings'));
     }
 
     /**

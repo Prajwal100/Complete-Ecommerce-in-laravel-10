@@ -16,22 +16,37 @@ class AdminController extends Controller
 {
     public function index()
     {
-        $data = User::select(
-            DB::raw("COUNT(*) as count"),
-            DB::raw("DAYNAME(created_at) as day_name"),
-            DB::raw("DAY(created_at) as day")
-        )
-        ->where('created_at', '>', Carbon::today()->subDay(6))
-        ->groupBy('day_name', 'day')
-        ->orderBy('day')
-        ->get();
-        
-        $array[] = ['Name', 'Number'];
-        foreach ($data as $key => $value) {
-            $array[++$key] = [$value->day_name, $value->count];
-        }
-        
-        return view('backend.index')->with('users', json_encode($array));
+        $counted = fn ($query) => $query->where('status', '!=', 'cancel')
+            ->where(fn ($q) => $q->where('payment_status', 'paid')->orWhere('status', 'delivered'));
+
+        // Sales per month for the last 12 months (paid or delivered orders).
+        $start = Carbon::now()->startOfMonth()->subMonths(11);
+        $monthly = collect(range(0, 11))->mapWithKeys(fn ($i) => [$start->copy()->addMonths($i)->format('M Y') => 0.0]);
+        $counted(\App\Models\Order::query())->where('created_at', '>=', $start)
+            ->get(['created_at', 'total_amount'])
+            ->each(function ($order) use (&$monthly) {
+                $key = $order->created_at->format('M Y');
+                $monthly[$key] = round($monthly[$key] + (float) $order->total_amount, 2);
+            });
+
+        $statuses = \App\Models\Order::selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return view('backend.index', [
+            'stats' => [
+                'revenue' => (float) $counted(\App\Models\Order::query())->sum('total_amount'),
+                'orders' => \App\Models\Order::count(),
+                'newOrders' => (int) ($statuses['new'] ?? 0),
+                'products' => \App\Models\Product::where('status', 'active')->count(),
+                'lowStock' => \App\Models\Product::where('status', 'active')->where('stock', '<=', 5)->count(),
+                'customers' => User::where('role', 'user')->count(),
+                'newCustomers' => User::where('role', 'user')->where('created_at', '>=', Carbon::now()->subDays(30))->count(),
+            ],
+            'monthlySales' => $monthly,
+            'orderStatuses' => collect(['new' => 'New', 'process' => 'Processing', 'delivered' => 'Delivered', 'cancel' => 'Cancelled'])
+                ->mapWithKeys(fn ($label, $status) => [$label => (int) ($statuses[$status] ?? 0)]),
+            'recentOrders' => \App\Models\Order::latest('id')->take(6)->get(),
+            'lowStockProducts' => \App\Models\Product::where('status', 'active')->where('stock', '<=', 5)->orderBy('stock')->take(5)->get(),
+        ]);
     }
 
     public function profile()
@@ -117,7 +132,7 @@ class AdminController extends Controller
     {
         $request->validate([
             'current_password' => ['required', new MatchOldPassword],
-            'new_password' => ['required'],
+            'new_password' => ['required', 'string', 'min:12'],
             'new_confirm_password' => ['same:new_password'],
         ]);
 

@@ -12,9 +12,17 @@ class BrandController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $brands = Brand::latest('id')->paginate(10);
+        $search = trim((string) $request->input('search'));
+
+        $brands = Brand::withCount('products')
+            ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
         return view('backend.brand.index', compact('brands'));
     }
 

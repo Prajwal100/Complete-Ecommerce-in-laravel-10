@@ -12,10 +12,20 @@ class UsersController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $users=User::orderBy('id','ASC')->paginate(10);
-        return view('backend.users.index')->with('users',$users);
+        $search = trim((string) $request->input('search'));
+        $like = '%'.addcslashes($search, '%_\\').'%';
+
+        $users = User::query()
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', $like)->orWhere('email', 'like', $like)))
+            ->when(in_array($request->input('role'), ['admin', 'user'], true), fn ($q) => $q->where('role', $request->input('role')))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('backend.users.index', compact('users'));
     }
 
     /**

@@ -12,10 +12,18 @@ class PostTagController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $postTag=PostTag::orderBy('id','DESC')->paginate(10);
-        return view('backend.posttag.index')->with('postTags',$postTag);
+        $search = trim((string) $request->input('search'));
+
+        $postTags = PostTag::query()
+            ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('backend.posttag.index', compact('postTags'));
     }
 
     /**

@@ -12,9 +12,17 @@ class BannerController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $banners = Banner::latest('id')->paginate(10);
+        $search = trim((string) $request->input('search'));
+
+        $banners = Banner::query()
+            ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
         return view('backend.banner.index', compact('banners'));
     }
 

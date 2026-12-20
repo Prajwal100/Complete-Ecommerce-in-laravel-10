@@ -1,36 +1,16 @@
 @extends('backend.layouts.master')
 
+@section('title', 'Add post category')
+
 @section('main-content')
+    <x-admin.page-header title="Add post category" :back="route('post-category.index')" />
 
-<div class="card">
-    <h5 class="card-header">Add Post Category</h5>
-    <div class="card-body">
-      <form method="post" action="{{route('post-category.store')}}">
-        {{csrf_field()}}
-        <div class="form-group">
-          <label for="inputTitle" class="col-form-label">Title</label>
-          <input id="inputTitle" type="text" name="title" placeholder="Enter title"  value="{{old('title')}}" class="form-control">
-          @error('title')
-          <span class="text-danger">{{$message}}</span>
-          @enderror
-        </div>
-
-        <div class="form-group">
-          <label for="status" class="col-form-label">Status</label>
-          <select name="status" class="form-control">
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-          </select>
-          @error('status')
-          <span class="text-danger">{{$message}}</span>
-          @enderror
-        </div>
-        <div class="form-group mb-3">
-          <button type="reset" class="btn btn-warning">Reset</button>
-           <button class="btn btn-success" type="submit">Submit</button>
-        </div>
-      </form>
-    </div>
-</div>
-
+    <form method="POST" action="{{ route('post-category.store') }}" class="grid max-w-2xl gap-6">
+        @csrf
+        <x-admin.form-section description="Groups posts on the blog, for example News or Guides.">
+            <x-admin.input name="title" label="Title" :value="null" required maxlength="255" />
+            <x-admin.select name="status" label="Status" :options="['active' => 'Active', 'inactive' => 'Inactive']" :value="'active'" required />
+        </x-admin.form-section>
+        <x-admin.form-actions :cancel="route('post-category.index')" submit="Add category" />
+    </form>
 @endsection

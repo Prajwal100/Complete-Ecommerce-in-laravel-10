@@ -1,170 +1,62 @@
 @extends('backend.layouts.master')
 
+@section('title', 'Posts')
+
 @section('main-content')
- <!-- DataTales Example -->
- <div class="card shadow mb-4">
-     <div class="row">
-         <div class="col-md-12">
-            @include('backend.layouts.notification')
-         </div>
-     </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Post Lists</h6>
-      <a href="{{route('post.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Post</a>
-    </div>
-    <div class="card-body">
-      <div class="table-responsive">
-        @if(count($posts)>0)
-        <table class="table table-bordered" id="product-dataTable" width="100%" cellspacing="0">
-          <thead>
-            <tr>
-              <th>S.N.</th>
-              <th>Title</th>
-              <th>Category</th>
-              <th>Tag</th>
-              <th>Author</th>
-              <th>Photo</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tfoot>
-            <tr>
-              <th>S.N.</th>
-              <th>Title</th>
-              <th>Category</th>
-              <th>Tag</th>
-              <th>Author</th>
-              <th>Photo</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </tfoot>
-          <tbody>
-           
-            @foreach($posts as $post)   
-              @php 
-              $author_info=DB::table('users')->select('name')->where('id',$post->added_by)->get();
-              // dd($sub_cat_info);
-              // dd($author_info);
+    <x-admin.page-header title="Posts" :subtitle="number_format($posts->total()).' '.\Illuminate\Support\Str::plural('post', $posts->total())">
+        <x-slot:actions>
+            <a href="{{ route('post.create') }}" class="btn-primary rounded-lg"><x-icon name="plus" class="size-4" /> Add post</a>
+        </x-slot:actions>
+    </x-admin.page-header>
 
-              @endphp
+    <x-admin.table :paginator="$posts">
+        <x-slot:toolbar>
+            <x-admin.search placeholder="Search posts">
+                <x-admin.filter name="category" label="All categories" :options="$categories" />
+                <x-admin.filter name="status" label="Any status" :options="['active' => 'Active', 'inactive' => 'Inactive']" />
+            </x-admin.search>
+        </x-slot:toolbar>
+
+        <thead>
+            <tr>
+                <th>Post</th>
+                <th>Category</th>
+                <th>Author</th>
+                <th>Status</th>
+                <th><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($posts as $post)
                 <tr>
-                    <td>{{$post->id}}</td>
-                    <td>{{$post->title}}</td>
-                    <td>{{$post->cat_info->title}}</td>
-                    <td>{{$post->tags}}</td>
-
                     <td>
-                      @foreach($author_info as $data)
-                          {{$data->name}}
-                      @endforeach
+                        <div class="flex items-center gap-3">
+                            <x-admin.thumb :src="$post->photo" :alt="$post->title" />
+                            <div class="min-w-0">
+                                <a href="{{ route('post.edit', $post->id) }}" class="block max-w-sm truncate font-medium text-stone-900 hover:underline">{{ $post->title }}</a>
+                                <span class="block max-w-sm truncate text-xs text-stone-500">
+                                    {{ $post->created_at?->format('M j, Y') }}
+                                    @if (filled($post->tags)) · {{ str_replace(',', ', ', $post->tags) }} @endif
+                                </span>
+                            </div>
+                        </div>
                     </td>
+                    <td class="whitespace-nowrap">{{ $post->cat_info?->title ?? '—' }}</td>
+                    <td class="whitespace-nowrap">{{ $post->author_info?->name ?? '—' }}</td>
+                    <td><x-admin.status :value="$post->status" /></td>
                     <td>
-                        @if($post->photo)
-                            <img src="{{$post->photo}}" class="img-fluid zoom" style="max-width:80px" alt="{{$post->photo}}">
-                        @else
-                            <img src="{{asset('backend/img/thumbnail-default.jpg')}}" class="img-fluid" style="max-width:80px" alt="avatar.png">
-                        @endif
-                    </td>                   
-                    <td>
-                        @if($post->status=='active')
-                            <span class="badge badge-success">{{$post->status}}</span>
-                        @else
-                            <span class="badge badge-warning">{{$post->status}}</span>
-                        @endif
+                        <x-admin.actions :label="$post->title"
+                            :show="$post->status === 'active' ? route('blog.detail', $post->slug) : null"
+                            :edit="route('post.edit', $post->id)"
+                            :delete="route('post.destroy', $post->id)"
+                            confirm="Delete this post? It will disappear from the blog." />
                     </td>
-                    <td>
-                        <a href="{{route('post.edit',$post->id)}}" class="btn btn-primary btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="edit" data-placement="bottom"><i class="fas fa-edit"></i></a>
-                    <form method="POST" action="{{route('post.destroy',[$post->id])}}">
-                      @csrf 
-                      @method('delete')
-                          <button class="btn btn-danger btn-sm dltBtn" data-id={{$post->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
-                        </form>
-                    </td>
-                </tr>  
-            @endforeach
-          </tbody>
-        </table>
-        <span style="float:right">{{$posts->links()}}</span>
-        @else
-          <h6 class="text-center">No posts found!!! Please create Post</h6>
-        @endif
-      </div>
-    </div>
-</div>
+                </tr>
+            @empty
+                <x-admin.empty title="No posts yet" action="Add post" :action-url="route('post.create')" :colspan="5">
+                    Write your first blog post.
+                </x-admin.empty>
+            @endforelse
+        </tbody>
+    </x-admin.table>
 @endsection
-
-@push('styles')
-  <link href="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/1.1.3/sweetalert.min.css" />
-  <style>
-      div.dataTables_wrapper div.dataTables_paginate{
-          display: none;
-      }
-      .zoom {
-        transition: transform .2s; /* Animation */
-      }
-
-      .zoom:hover {
-        transform: scale(5);
-      }
-  </style>
-@endpush
-
-@push('scripts')
-
-  <!-- Page level plugins -->
-  <script src="{{asset('backend/vendor/datatables/jquery.dataTables.min.js')}}"></script>
-  <script src="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.js')}}"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
-
-  <!-- Page level custom scripts -->
-  <script src="{{asset('backend/js/demo/datatables-demo.js')}}"></script>
-  <script>
-      
-      $('#product-dataTable').DataTable( {
-            "columnDefs":[
-                {
-                    "orderable":false,
-                    "targets":[8,9,10]
-                }
-            ]
-        } );
-
-        // Sweet alert
-
-        function deleteData(id){
-            
-        }
-  </script>
-  <script>
-      $(document).ready(function(){
-        $.ajaxSetup({
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            }
-        });
-          $('.dltBtn').click(function(e){
-              var form=$(this).closest('form');
-              var dataID=$(this).data('id');
-              // alert(dataID);
-              e.preventDefault();
-              swal({
-                    title: "Are you sure?",
-                    text: "Once deleted, you will not be able to recover this data!",
-                    icon: "warning",
-                    buttons: true,
-                    dangerMode: true,
-                })
-                .then((willDelete) => {
-                    if (willDelete) {
-                       form.submit();
-                    } else {
-                        swal("Your data is safe!");
-                    }
-                });
-          })
-      })
-  </script>
-@endpush

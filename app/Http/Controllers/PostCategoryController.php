@@ -12,10 +12,18 @@ class PostCategoryController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $postCategory=PostCategory::orderBy('id','DESC')->paginate(10);
-        return view('backend.postcategory.index')->with('postCategories',$postCategory);
+        $search = trim((string) $request->input('search'));
+
+        $postCategories = PostCategory::query()->withCount('posts')
+            ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('backend.postcategory.index', compact('postCategories'));
     }
 
     /**

@@ -7,18 +7,30 @@
 
 # Complete E-commerce Website in Laravel
 
-A free, open-source shop built with Laravel: storefront, cart, coupons, PayPal and cash on delivery checkout, blog, and an admin panel. The repository keeps its old name, but the code now runs on **Laravel 13**.
+A free, open-source online shop built with Laravel 13: a clean storefront, cart, coupons, PayPal and cash on delivery checkout, a blog, and an admin panel with sales charts. Clone it, run one install command, and you have a working shop with demo products to try.
+
+![The shop's home page](docs/screenshots/shop-home.jpg)
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin-dashboard.jpg" alt="Admin dashboard with sales chart and order status"></td>
+    <td width="50%"><img src="docs/screenshots/shop-product.jpg" alt="Product page with sizes, price and add to cart"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Admin dashboard</b></td>
+    <td align="center"><b>Product page</b></td>
+  </tr>
+</table>
+
+**Contents:** [Features](#features) · [Quick start](#quick-start) · [Demo data](#demo-data) · [Screenshots](#screenshots) · [Changing the look](#changing-the-look) · [Listen button](#optional-listen-to-this-product-nepvox-ai) · [Tests](#tests) · [Upgrading](#upgrading-an-existing-shop)
 
 > **Sponsored by [Nepvox AI](https://nepvox.com/).** Nepvox turns text into natural speech in many languages and accents ([Text to Speech](https://nepvox.com/text-to-speech)), transcribes audio and video from an upload, a recording or a link ([Speech to Text](https://nepvox.com/speech-to-text)), makes multi-speaker audio, and offers all of it through an [API](https://nepvox.com/api-docs). This template has an optional "Listen to this product" button that uses it (see below). It is off by default.
 
 > **Security notice (December 2026).** Versions before this update had serious security problems, including a way for any customer to make themselves an admin. If you run a shop built from this template, read [docs/SECURITY-ADVISORY.md](docs/SECURITY-ADVISORY.md) and update.
 
-## Requirements
+## Built with
 
-- PHP 8.3 or newer, with the `exif`, `gd`, `mbstring`, `pdo_mysql` and `fileinfo` extensions
-- Composer 2
-- MySQL 8 / MariaDB 10.6 or newer
-- Node.js 20.19+ only if you change the storefront's look (the built CSS and JS are already in `public/build`)
+Laravel 13 · PHP 8.3 · MySQL or MariaDB · Tailwind CSS 4 · Alpine.js · Vite · Chart.js · Trix editor · PayPal · Laravel Socialite
 
 ## Features
 
@@ -34,6 +46,9 @@ A free, open-source shop built with Laravel: storefront, cart, coupons, PayPal a
 - Optional "Listen to this product" audio, powered by Nepvox AI
 
 **Admin panel**
+- Clean, responsive design (same look as the shop) that also works on a phone
+- Dashboard with sales for the last 12 months, orders by status, recent orders and low stock
+- Search and filters on every list
 - Products, categories, brands, banners, shipping methods and coupons
 - Orders, with notifications for new ones
 - Users, reviews, comments and messages
@@ -46,7 +61,15 @@ A free, open-source shop built with Laravel: storefront, cart, coupons, PayPal a
 - Own reviews and comments
 - Profile and password
 
-## Installation
+## Quick start
+
+### Requirements
+
+- PHP 8.3 or newer, with the `exif`, `gd`, `mbstring`, `pdo_mysql` and `fileinfo` extensions
+- Composer 2
+- MySQL 8 / MariaDB 10.6 or newer
+- Node.js 20.19+ only if you change the storefront's look (the built CSS and JS are already in `public/build`)
+
 
 ### 1. Get the code
 
@@ -96,6 +119,23 @@ Open http://localhost:8000. The admin panel is at http://localhost:8000/admin.
 
 On a real server, point the web root at `public/` and make `storage/` and `bootstrap/cache/` writable by the web server.
 
+## Demo data
+
+`--demo` fills the shop with a small clothing store so you can see every page working:
+
+- 23 products in 5 brands, with photos, sizes, discounts and some items low on stock
+- Men, Women and Knitwear categories with sub-categories
+- 3 home-page banners, 3 shipping methods and 5 blog posts
+- Two coupons to try in the cart: `WELCOME10` (10% off) and `SAVE5` ($5 off)
+
+To also fill the admin with a year of sample activity (orders, customers, reviews, comments, contact messages and notifications), run:
+
+```sh
+php artisan db:seed --class=DemoActivitySeeder
+```
+
+The dashboard chart, order lists and reports then have something to show. The sample customers use `@example.com` addresses and random passwords, so nobody can sign in as them. Both seeders skip what is already there, so running them twice does not create duplicates. Use them on a test database, not a live shop.
+
 ## Optional: "Listen to this product" (Nepvox AI)
 
 Shop owners can add a button to each product page that reads the product's title and description aloud. It uses the [Nepvox AI Text to Speech API](https://nepvox.com/api-docs) with **your own** Nepvox account. It stays off and hidden until you turn it on and add a key.
@@ -123,7 +163,7 @@ Earlier versions of this template had a hidden link to nepvox.com in the footer.
 
 ## Changing the look
 
-The storefront uses [Tailwind CSS](https://tailwindcss.com) and [Alpine.js](https://alpinejs.dev), built with Vite. Templates are in `resources/views/frontend`, shared pieces in `resources/views/components`, and colours, fonts and button styles in `resources/css/shop.css` (change the `--color-brand-*` values to use your own accent colour).
+The storefront uses [Tailwind CSS](https://tailwindcss.com) and [Alpine.js](https://alpinejs.dev), built with Vite. Templates are in `resources/views/frontend`, shared pieces in `resources/views/components`, and colours, fonts and button styles in `resources/css/theme.css` (change the `--color-brand-*` values to use your own accent colour; the shop and the admin both use it).
 
 ```sh
 npm install
@@ -131,7 +171,9 @@ npm run dev     # while you work: reloads the page when you save
 npm run build   # when you are done: writes public/build
 ```
 
-Commit `public/build` so the shop works on servers without Node.js. The admin panel still uses its own Bootstrap theme in `public/backend`.
+The admin panel is built the same way: its pages are in `resources/views/backend`, its building blocks (form fields, tables, badges) in `resources/views/components/admin`, and its styles in `resources/css/admin.css`.
+
+Commit `public/build` so the shop works on servers without Node.js.
 
 ## Tests
 
@@ -139,23 +181,33 @@ Commit `public/build` so the shop works on servers without Node.js. The admin pa
 php artisan test
 ```
 
-The tests use an in-memory SQLite database and cover the security fixes, cart and checkout totals, coupons, PayPal (with a mocked PayPal API), catalog pages and the Nepvox button (with a faked Nepvox API). GitHub Actions runs them, plus `composer audit`, on every push and pull request and once a week.
+The tests use an in-memory SQLite database and cover the security fixes, cart and checkout totals, coupons, PayPal (with a mocked PayPal API), catalog pages, every admin page, the demo data and the Nepvox button (with a faked Nepvox API). GitHub Actions runs them, plus `composer audit`, on every push and pull request and once a week.
 
 ## Screenshots
 
-The storefront was redesigned in December 2026; the screenshots below show the admin panel and the old customer pages and will be replaced.
+All screenshots use the demo data.
 
-**Admin panel**
+### Storefront
 
-![Admin](https://user-images.githubusercontent.com/29488275/90719413-13b82200-e2d4-11ea-8ca0-f0e5551c4c9d.png)
+| | |
+|---|---|
+| ![Home page with banner](docs/screenshots/shop-home.jpg) | ![Shop page with filters](docs/screenshots/shop-listing.jpg) |
+| **Home**: banners, categories, new arrivals and featured products | **Shop**: filter by category, brand and price; sort; grid or list |
+| ![Product page](docs/screenshots/shop-product.jpg) | ![Cart with a coupon applied](docs/screenshots/shop-cart.jpg) |
+| **Product**: photo gallery, sizes, reviews and related products | **Cart**: change quantities and apply a coupon |
+| ![Blog](docs/screenshots/shop-blog.jpg) | ![Product page on a phone](docs/screenshots/mobile-product.jpg) |
+| **Blog**: posts, categories, tags and comments | **On a phone**: every page works on small screens |
 
-**Product management**
+### Admin panel
 
-![Products](https://user-images.githubusercontent.com/29488275/90719534-61348f00-e2d4-11ea-8a81-409daee0ad94.png)
-
-**User dashboard**
-
-![User Dashboard](https://user-images.githubusercontent.com/29488275/90719563-7a3d4000-e2d4-11ea-9e6a-56caac13b146.png)
+| | |
+|---|---|
+| ![Dashboard](docs/screenshots/admin-dashboard.jpg) | ![Orders list](docs/screenshots/admin-orders.jpg) |
+| **Dashboard**: sales, orders, stock and customers at a glance | **Orders**: search by number, name or email; filter by status and payment |
+| ![Order details](docs/screenshots/admin-order.jpg) | ![Products list](docs/screenshots/admin-products.jpg) |
+| **Order details**: items, totals, customer, status and PDF invoice | **Products**: search, filter by category, status and low stock |
+| ![Product form](docs/screenshots/admin-product-edit.jpg) | ![Admin dashboard on a phone](docs/screenshots/mobile-admin.jpg) |
+| **Product form**: rich-text description, photos, sizes and categories | **On a phone**: the admin works on small screens too |
 
 ## Upgrading an existing shop
 

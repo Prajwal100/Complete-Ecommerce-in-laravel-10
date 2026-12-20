@@ -23,10 +23,28 @@ class OrderController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $orders=Order::orderBy('id','DESC')->paginate(10);
-        return view('backend.order.index')->with('orders',$orders);
+        $search = trim((string) $request->input('search'));
+
+        $orders = Order::query()
+            // Every word must match the order number, a name or the email ("jane doe" finds Jane Doe).
+            ->when($search !== '', function ($q) use ($search) {
+                foreach (preg_split('/\s+/', $search) as $word) {
+                    $like = '%'.addcslashes($word, '%_\\').'%';
+                    $q->where(fn ($q) => $q->where('order_number', 'like', $like)
+                        ->orWhere('first_name', 'like', $like)
+                        ->orWhere('last_name', 'like', $like)
+                        ->orWhere('email', 'like', $like));
+                }
+            })
+            ->when(in_array($request->input('status'), ['new', 'process', 'delivered', 'cancel'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->when(in_array($request->input('payment'), ['paid', 'unpaid'], true), fn ($q) => $q->where('payment_status', $request->input('payment')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('backend.order.index', compact('orders'));
     }
 
     /**
@@ -186,7 +204,7 @@ class OrderController extends Controller
      */
     public function edit($id)
     {
-        $order=Order::find($id);
+        $order = Order::findOrFail($id);
         return view('backend.order.edit')->with('order',$order);
     }
 
@@ -223,7 +241,7 @@ class OrderController extends Controller
             $order->status = $validated['status'];
             $order->save();
             
-            return redirect()->route('order.index')
+            return redirect()->route('order.show', $order->id)
                 ->with('success', 'Successfully updated order');
                 
         } catch (\Exception $e) {

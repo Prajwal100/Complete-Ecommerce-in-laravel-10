@@ -1,156 +1,74 @@
 @extends('backend.layouts.master')
 
-@section('main-content')
- <!-- DataTales Example -->
- <div class="card shadow mb-4">
-     <div class="row">
-         <div class="col-md-12">
-            @include('backend.layouts.notification')
-         </div>
-     </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Category Lists</h6>
-      <a href="{{route('category.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Category</a>
-    </div>
-    <div class="card-body">
-      <div class="table-responsive">
-        @if(count($categories)>0)
-        <table class="table table-bordered" id="banner-dataTable" width="100%" cellspacing="0">
-          <thead>
-            <tr>
-              <th>S.N.</th>
-              <th>Title</th>
-              <th>Slug</th>
-              <th>Is Parent</th>
-              <th>Parent Category</th>
-              <th>Photo</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tfoot>
-            <tr>
-              <th>S.N.</th>
-              <th>Title</th>
-              <th>Slug</th>
-              <th>Is Parent</th>
-              <th>Parent Category</th>
-              <th>Photo</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </tfoot>
-          <tbody>
+@section('title', 'Categories')
 
-            @foreach($categories as $category)
-              @php
-              @endphp
+@section('main-content')
+    <x-admin.page-header title="Categories" :subtitle="number_format($categories->total()).' '.\Illuminate\Support\Str::plural('category', $categories->total())">
+        <x-slot:actions>
+            <a href="{{ route('category.create') }}" class="btn-primary rounded-lg"><x-icon name="plus" class="size-4" /> Add category</a>
+        </x-slot:actions>
+    </x-admin.page-header>
+
+    <x-admin.table :paginator="$categories">
+        <x-slot:toolbar>
+            <x-admin.search placeholder="Search categories">
+                <x-admin.filter name="type" label="All levels" :options="['parent' => 'Top-level categories', 'child' => 'Sub-categories']" />
+                <x-admin.filter name="parent" label="Any parent" :options="$parents" />
+                <x-admin.filter name="status" label="Any status" :options="['active' => 'Active', 'inactive' => 'Inactive']" />
+            </x-admin.search>
+        </x-slot:toolbar>
+
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Parent</th>
+                <th>Status</th>
+                <th><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($categories as $category)
+                @php
+                    $shopUrl = null;
+                    if ($category->status === 'active') {
+                        $shopUrl = $category->is_parent
+                            ? route('product-cat', $category->slug)
+                            : ($category->parent_info ? route('product-sub-cat', [$category->parent_info->slug, $category->slug]) : null);
+                    }
+                @endphp
                 <tr>
-                    <td>{{$category->id}}</td>
-                    <td>{{$category->title}}</td>
-                    <td>{{$category->slug}}</td>
-                    <td>{{(($category->is_parent==1)? 'Yes': 'No')}}</td>
                     <td>
-                        {{$category->parent_info->title ?? ''}}
+                        <div class="flex items-center gap-3">
+                            <x-admin.thumb :src="$category->photo" :alt="$category->title" />
+                            <div class="min-w-0">
+                                <a href="{{ route('category.edit', $category->id) }}" class="block max-w-xs truncate font-medium text-stone-900 hover:underline">{{ $category->title }}</a>
+                                <span class="text-xs text-stone-500">/{{ $category->slug }}</span>
+                            </div>
+                        </div>
                     </td>
-                    <td>
-                        @if($category->photo)
-                            <img src="{{$category->photo}}" class="img-fluid" style="max-width:80px" alt="{{$category->photo}}">
+                    <td class="whitespace-nowrap">
+                        @if ($category->is_parent)
+                            <span class="text-stone-500">Top level</span>
                         @else
-                            <img src="{{asset('backend/img/thumbnail-default.jpg')}}" class="img-fluid" style="max-width:80px" alt="avatar.png">
+                            {{ $category->parent_info?->title ?? '—' }}
                         @endif
                     </td>
+                    <td><x-admin.status :value="$category->status" /></td>
                     <td>
-                        @if($category->status=='active')
-                            <span class="badge badge-success">{{$category->status}}</span>
-                        @else
-                            <span class="badge badge-warning">{{$category->status}}</span>
-                        @endif
-                    </td>
-                    <td>
-                        <a href="{{route('category.edit',$category->id)}}" class="btn btn-primary btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="edit" data-placement="bottom"><i class="fas fa-edit"></i></a>
-                    <form method="POST" action="{{route('category.destroy',[$category->id])}}">
-                      @csrf
-                      @method('delete')
-                          <button class="btn btn-danger btn-sm dltBtn" data-id={{$category->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
-                        </form>
+                        <x-admin.actions :label="$category->title"
+                            :show="$shopUrl"
+                            :edit="route('category.edit', $category->id)"
+                            :delete="route('category.destroy', $category->id)"
+                            :confirm="$category->is_parent
+                                ? 'Delete this category? Its products lose their category and its sub-categories become top-level categories.'
+                                : 'Delete this sub-category? Its products lose their sub-category.'" />
                     </td>
                 </tr>
-            @endforeach
-          </tbody>
-        </table>
-        <span style="float:right">{{$categories->links()}}</span>
-        @else
-          <h6 class="text-center">No Categories found!!! Please create Category</h6>
-        @endif
-      </div>
-    </div>
-</div>
+            @empty
+                <x-admin.empty title="No categories yet" action="Add category" :action-url="route('category.create')" :colspan="4">
+                    Categories group your products in the shop menu and filters.
+                </x-admin.empty>
+            @endforelse
+        </tbody>
+    </x-admin.table>
 @endsection
-
-@push('styles')
-  <link href="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/1.1.3/sweetalert.min.css" />
-  <style>
-      div.dataTables_wrapper div.dataTables_paginate{
-          display: none;
-      }
-  </style>
-@endpush
-
-@push('scripts')
-
-  <!-- Page level plugins -->
-  <script src="{{asset('backend/vendor/datatables/jquery.dataTables.min.js')}}"></script>
-  <script src="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.js')}}"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
-
-  <!-- Page level custom scripts -->
-  <script src="{{asset('backend/js/demo/datatables-demo.js')}}"></script>
-  <script>
-
-      $('#banner-dataTable').DataTable( {
-            "columnDefs":[
-                {
-                    "orderable":false,
-                    "targets":[3,4,5]
-                }
-            ]
-        } );
-
-        // Sweet alert
-
-        function deleteData(id){
-
-        }
-  </script>
-  <script>
-      $(document).ready(function(){
-        $.ajaxSetup({
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            }
-        });
-          $('.dltBtn').click(function(e){
-            var form=$(this).closest('form');
-              var dataID=$(this).data('id');
-              // alert(dataID);
-              e.preventDefault();
-              swal({
-                    title: "Are you sure?",
-                    text: "Once deleted, you will not be able to recover this data!",
-                    icon: "warning",
-                    buttons: true,
-                    dangerMode: true,
-                })
-                .then((willDelete) => {
-                    if (willDelete) {
-                       form.submit();
-                    } else {
-                        swal("Your data is safe!");
-                    }
-                });
-          })
-      })
-  </script>
-@endpush

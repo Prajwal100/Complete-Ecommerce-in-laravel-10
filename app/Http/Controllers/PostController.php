@@ -15,11 +15,21 @@ class PostController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $posts=Post::getAllPost();
-        // return $posts;
-        return view('backend.post.index')->with('posts',$posts);
+        $search = trim((string) $request->input('search'));
+
+        $posts = Post::with(['cat_info', 'author_info'])
+            ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->when($request->filled('category'), fn ($q) => $q->where('post_cat_id', $request->integer('category')))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $categories = PostCategory::orderBy('title')->pluck('title', 'id');
+
+        return view('backend.post.index', compact('posts', 'categories'));
     }
 
     /**

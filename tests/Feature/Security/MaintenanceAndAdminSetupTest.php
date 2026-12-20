@@ -58,9 +58,9 @@ class MaintenanceAndAdminSetupTest extends TestCase
         $this->artisan('shop:install', ['--email' => 'owner@example.com', '--password' => 'a-long-admin-password', '--demo' => true, '--no-interaction' => true])
             ->assertSuccessful();
 
-        $this->assertSame(10, \App\Models\Product::count());
+        $this->assertSame(23, \App\Models\Product::count());
         $this->assertSame(1, User::count());
         $this->get('/')->assertOk();
-        $this->get('/product-detail/melange-casual-black')->assertOk()->assertSee('name="size"', false);
+        $this->get('/product-detail/navy-unstructured-blazer')->assertOk()->assertSee('name="size"', false);
     }
 }

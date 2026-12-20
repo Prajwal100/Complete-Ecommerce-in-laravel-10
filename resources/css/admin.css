@@ -1,0 +1,95 @@
+/*
+ * Admin panel styles (Tailwind CSS v4), built with `npm run build`.
+ * Colours, fonts and buttons are shared with the storefront in theme.css.
+ */
+@import 'tailwindcss' source(none);
+@import '@fontsource-variable/inter';
+@import 'trix/dist/trix.css';
+@import './theme.css';
+
+@plugin '@tailwindcss/forms';
+
+@source '../views/backend';
+@source '../views/components/admin';
+@source '../views/components/icon.blade.php';
+@source '../views/frontend/partials/pagination.blade.php';
+@source '../js/admin.js';
+
+@utility nav-link {
+    @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900;
+}
+
+@utility nav-link-active {
+    @apply bg-stone-900 text-white hover:bg-stone-900 hover:text-white;
+}
+
+@utility table-admin {
+    @apply min-w-full divide-y divide-stone-200 text-sm;
+
+    & thead th {
+        @apply bg-stone-50 px-4 py-3 text-left text-xs font-semibold tracking-wide whitespace-nowrap text-stone-500 uppercase;
+    }
+
+    & tbody td {
+        @apply px-4 py-3 align-middle text-stone-700;
+    }
+
+    & tbody tr {
+        @apply border-t border-stone-100 hover:bg-stone-50/60;
+    }
+}
+
+@utility icon-btn {
+    @apply inline-flex size-8 items-center justify-center rounded-lg text-stone-500 transition hover:bg-stone-100 hover:text-stone-900;
+}
+
+/*
+ * Rich-text editor (Trix). Not in a layer on purpose: Trix's own stylesheet is
+ * unlayered, so these rules must be too in order to win.
+ */
+trix-toolbar .trix-button-row {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.375rem;
+    overflow-x: visible;
+}
+
+trix-toolbar .trix-button-group:not(:first-child) {
+    margin-left: 0;
+}
+
+trix-toolbar .trix-button-group-spacer {
+    display: none;
+}
+
+trix-toolbar .trix-button-group {
+    @apply mb-0 rounded-lg border-stone-300;
+}
+
+trix-toolbar .trix-button-group--file-tools {
+    display: none;
+}
+
+trix-editor.trix-content {
+    @apply input mt-2 min-h-40 leading-6;
+}
+
+trix-editor.trix-content.min-h-24 {
+    @apply min-h-24;
+}
+
+.trix-content :where(ul) {
+    @apply list-disc pl-5;
+}
+
+.trix-content :where(ol) {
+    @apply list-decimal pl-5;
+}
+
+.trix-content :where(h1) {
+    @apply text-lg font-semibold;
+}
+
+.trix-content :where(a) {
+    @apply link;
+}

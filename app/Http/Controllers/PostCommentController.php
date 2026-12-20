@@ -15,10 +15,23 @@ class PostCommentController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $comments=PostComment::getAllComments();
-        return view('backend.comment.index')->with('comments',$comments);
+        $search = trim((string) $request->input('search'));
+
+        $comments = PostComment::with(['user_info', 'post'])
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $q->where(fn ($q) => $q->where('comment', 'like', $like)
+                    ->orWhereHas('post', fn ($q) => $q->where('title', 'like', $like))
+                    ->orWhereHas('user_info', fn ($q) => $q->where('name', 'like', $like)));
+            })
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('backend.comment.index', compact('comments'));
     }
 
     /**
@@ -84,7 +97,7 @@ class PostCommentController extends Controller
      */
     public function edit($id)
     {
-        $comments=PostComment::find($id);
+        $comments=PostComment::with(['user_info', 'post'])->find($id);
         if($comments){
             return view('backend.comment.edit')->with('comment',$comments);
         }
@@ -110,6 +123,21 @@ class PostCommentController extends Controller
         ]);
         $comment->fill($validated)->save();
         request()->session()->flash('success','Comment successfully updated');
+
+        return redirect()->route('comment.index');
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     * (The route existed but the method was missing, so deleting a comment failed.)
+     *
+     * @param  int  $id
+     * @return \Illuminate\Http\Response
+     */
+    public function destroy($id)
+    {
+        PostComment::findOrFail($id)->delete();
+        request()->session()->flash('success', 'Comment successfully deleted');
 
         return redirect()->route('comment.index');
     }

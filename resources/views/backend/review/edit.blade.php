@@ -1,44 +1,41 @@
 @extends('backend.layouts.master')
 
-@section('title','Review Edit')
+@section('title', 'Edit review')
 
 @section('main-content')
-<div class="card">
-  <h5 class="card-header">Review Edit</h5>
-  <div class="card-body">
-    <form action="{{route('review.update',$review->id)}}" method="POST">
-      @csrf
-      @method('PATCH')
-      <div class="form-group">
-        <label for="name">Review By:</label>
-        <input type="text" disabled class="form-control" value="{{$review->user_info->name}}">
-      </div>
-      <div class="form-group">
-        <label for="review">Review</label>
-      <textarea name="review" id="" cols="20" rows="10" class="form-control">{{$review->review}}</textarea>
-      </div>
-      <div class="form-group">
-        <label for="status">Status :</label>
-        <select name="status" id="" class="form-control">
-          <option value="">--Select Status--</option>
-          <option value="active" {{(($review->status=='active')? 'selected' : '')}}>Active</option>
-          <option value="inactive" {{(($review->status=='inactive')? 'selected' : '')}}>Inactive</option>
-        </select>
-      </div>
-      <button type="submit" class="btn btn-primary">Update</button>
-    </form>
-  </div>
-</div>
-@endsection
+    <x-admin.page-header title="Edit review" :subtitle="$review->product?->title" :back="route('review.index')" />
 
-@push('styles')
-<style>
-    .order-info,.shipping-info{
-        background:#ECECEC;
-        padding:20px;
-    }
-    .order-info h4,.shipping-info h4{
-        text-decoration: underline;
-    }
-</style>
-@endpush
+    <form method="POST" action="{{ route('review.update', $review->id) }}" class="grid max-w-3xl gap-6">
+        @csrf
+        @method('PATCH')
+        <x-admin.form-section>
+            <dl class="grid gap-4 text-sm sm:grid-cols-3">
+                <div>
+                    <dt class="text-stone-500">Customer</dt>
+                    <dd class="mt-0.5 font-medium text-stone-900">{{ $review->user_info?->name ?? 'Deleted account' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-stone-500">Product</dt>
+                    <dd class="mt-0.5 font-medium text-stone-900">
+                        @if ($review->product)
+                            <a href="{{ route('product-detail', $review->product->slug) }}" target="_blank" rel="noopener" class="hover:underline">{{ $review->product->title }}</a>
+                        @else
+                            Deleted product
+                        @endif
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-stone-500">Rating</dt>
+                    <dd class="mt-1 flex items-center gap-0.5" role="img" aria-label="{{ (int) $review->rate }} out of 5 stars">
+                        @for ($i = 1; $i <= 5; $i++)
+                            <x-icon name="star" @class(['size-4', 'fill-amber-400 text-amber-400' => $review->rate >= $i, 'text-stone-300' => $review->rate < $i]) />
+                        @endfor
+                    </dd>
+                </div>
+            </dl>
+            <x-admin.textarea name="review" label="Review" :value="$review->review" rows="6" maxlength="2000" />
+            <x-admin.select name="status" label="Status" :options="['active' => 'Active — shown on the product page', 'inactive' => 'Inactive — hidden']" :value="$review->status" required />
+        </x-admin.form-section>
+        <x-admin.form-actions :cancel="route('review.index')" submit="Save changes" />
+    </form>
+@endsection

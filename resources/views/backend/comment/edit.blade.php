@@ -1,44 +1,33 @@
 @extends('backend.layouts.master')
 
-@section('title','Comment Edit')
+@section('title', 'Edit comment')
 
 @section('main-content')
-<div class="card">
-  <h5 class="card-header">Comment Edit</h5>
-  <div class="card-body">
-    <form action="{{route('comment.update',$comment->id)}}" method="POST">
-      @csrf
-      @method('PATCH')
-      <div class="form-group">
-        <label for="name">By:</label>
-        <input type="text" disabled class="form-control" value="{{$comment->user_info->name}}">
-      </div>
-      <div class="form-group">
-        <label for="comment">comment</label>
-      <textarea name="comment" id="" cols="20" rows="10" class="form-control">{{$comment->comment}}</textarea>
-      </div>
-      <div class="form-group">
-        <label for="status">Status :</label>
-        <select name="status" id="" class="form-control">
-          <option value="">--Select Status--</option>
-          <option value="active" {{(($comment->status=='active')? 'selected' : '')}}>Active</option>
-          <option value="inactive" {{(($comment->status=='inactive')? 'selected' : '')}}>Inactive</option>
-        </select>
-      </div>
-      <button type="submit" class="btn btn-primary">Update</button>
-    </form>
-  </div>
-</div>
-@endsection
+    <x-admin.page-header title="Edit comment" :subtitle="$comment->post?->title" :back="route('comment.index')" />
 
-@push('styles')
-<style>
-    .order-info,.shipping-info{
-        background:#ECECEC;
-        padding:20px;
-    }
-    .order-info h4,.shipping-info h4{
-        text-decoration: underline;
-    }
-</style>
-@endpush
+    <form method="POST" action="{{ route('comment.update', $comment->id) }}" class="grid max-w-3xl gap-6">
+        @csrf
+        @method('PATCH')
+        <x-admin.form-section>
+            <dl class="grid gap-4 text-sm sm:grid-cols-2">
+                <div>
+                    <dt class="text-stone-500">Author</dt>
+                    <dd class="mt-0.5 font-medium text-stone-900">{{ $comment->user_info?->name ?? 'Deleted account' }}</dd>
+                </div>
+                <div>
+                    <dt class="text-stone-500">Post</dt>
+                    <dd class="mt-0.5 font-medium text-stone-900">
+                        @if ($comment->post && $comment->post->status === 'active')
+                            <a href="{{ route('blog.detail', $comment->post->slug) }}" target="_blank" rel="noopener" class="hover:underline">{{ $comment->post->title }}</a>
+                        @else
+                            {{ $comment->post?->title ?? 'Deleted post' }}
+                        @endif
+                    </dd>
+                </div>
+            </dl>
+            <x-admin.textarea name="comment" label="Comment" :value="$comment->comment" rows="6" required maxlength="2000" />
+            <x-admin.select name="status" label="Status" :options="['active' => 'Active — shown under the post', 'inactive' => 'Inactive — hidden']" :value="$comment->status" required />
+        </x-admin.form-section>
+        <x-admin.form-actions :cancel="route('comment.index')" submit="Save changes" />
+    </form>
+@endsection

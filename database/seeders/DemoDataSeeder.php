@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\File;
  * shipping methods and two sample coupons, plus the images they use.
  *
  * Replaces the old public.zip / storage.zip / e-shop.sql. Contains no
- * customer accounts, orders or personal data.
+ * customer accounts, orders or personal data; for those (all made up) run
+ * DemoActivitySeeder afterwards.
  *
  *   php artisan db:seed --class=DemoDataSeeder
  */
@@ -30,10 +31,13 @@ class DemoDataSeeder extends Seeder
                 continue;
             }
             $rows = array_map(function ($row) use ($now, $table, $adminId) {
+                $created = $now;
                 if ($table === 'posts') {
                     $row['added_by'] = $adminId;
+                    $created = $now->copy()->subDays($row['days_ago'] ?? 0);
+                    unset($row['days_ago']);
                 }
-                return $row + ['created_at' => $now, 'updated_at' => $now];
+                return $row + ['created_at' => $created, 'updated_at' => $created];
             }, $data[$table]);
 
             // categories reference each other (parent_id): insert parents first
@@ -47,8 +51,8 @@ class DemoDataSeeder extends Seeder
 
         if (! DB::table('coupons')->exists()) {
             DB::table('coupons')->insert([
-                ['code' => 'abc123', 'type' => 'fixed', 'value' => 300, 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
-                ['code' => '111111', 'type' => 'percent', 'value' => 10, 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
+                ['code' => 'WELCOME10', 'type' => 'percent', 'value' => 10, 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
+                ['code' => 'SAVE5', 'type' => 'fixed', 'value' => 5, 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
             ]);
         }
 

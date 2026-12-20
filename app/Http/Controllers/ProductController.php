@@ -16,10 +16,23 @@ class ProductController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::getAllProduct();
-        return view('backend.product.index', compact('products'));
+        $search = trim((string) $request->input('search'));
+
+        $products = Product::with(['cat_info', 'sub_cat_info', 'brand'])
+            ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->when($request->filled('category'), fn ($q) => $q->where(fn ($q) => $q
+                ->where('cat_id', $request->integer('category'))->orWhere('child_cat_id', $request->integer('category'))))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->when($request->input('stock') === 'low', fn ($q) => $q->where('stock', '<=', 5))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $categories = Category::where('is_parent', 1)->orderBy('title')->pluck('title', 'id');
+
+        return view('backend.product.index', compact('products', 'categories'));
     }
 
     /**
@@ -103,9 +116,8 @@ class ProductController extends Controller
         $brands = Brand::get();
         $product = Product::findOrFail($id);
         $categories = Category::where('is_parent', 1)->get();
-        $items = Product::where('id', $id)->get();
 
-        return view('backend.product.edit', compact('product', 'brands', 'categories', 'items'));
+        return view('backend.product.edit', compact('product', 'brands', 'categories'));
     }
 
     /**

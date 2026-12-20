@@ -12,9 +12,24 @@ class MessageController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index(){
-        $messages=Message::paginate(20);
-        return view('backend.message.index')->with('messages',$messages);
+    public function index(Request $request)
+    {
+        $search = trim((string) $request->input('search'));
+
+        $messages = Message::query()
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $q->where(fn ($q) => $q->where('name', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('subject', 'like', $like));
+            })
+            ->when($request->input('read') === 'unread', fn ($q) => $q->whereNull('read_at'))
+            ->when($request->input('read') === 'read', fn ($q) => $q->whereNotNull('read_at'))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('backend.message.index', compact('messages'));
     }
     public function messageFive()
     {
@@ -126,7 +141,7 @@ class MessageController extends Controller
      */
     public function destroy($id)
     {
-        $message=Message::find($id);
+        $message=Message::findOrFail($id);
         $status=$message->delete();
         if($status){
             request()->session()->flash('success','Successfully deleted message');

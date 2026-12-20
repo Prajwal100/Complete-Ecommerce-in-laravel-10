@@ -1,177 +1,80 @@
 @extends('backend.layouts.master')
 
+@section('title', 'Coupons')
+
 @section('main-content')
- <!-- DataTales Example -->
- <div class="card shadow mb-4">
-     <div class="row">
-         <div class="col-md-12">
-            @include('backend.layouts.notification')
-         </div>
-     </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Coupon List</h6>
-      <a href="{{route('coupon.create')}}" class="btn btn-primary btn-sm float-right" data-toggle="tooltip" data-placement="bottom" title="Add User"><i class="fas fa-plus"></i> Add Coupon</a>
-    </div>
-    <div class="card-body">
-      <div class="table-responsive">
-        @if(count($coupons)>0)
-        <table class="table table-bordered" id="banner-dataTable" width="100%" cellspacing="0">
-          <thead>
+    <x-admin.page-header title="Coupons" :subtitle="number_format($coupons->total()).' '.\Illuminate\Support\Str::plural('coupon', $coupons->total())">
+        <x-slot:actions>
+            <a href="{{ route('coupon.create') }}" class="btn-primary rounded-lg"><x-icon name="plus" class="size-4" /> Add coupon</a>
+        </x-slot:actions>
+    </x-admin.page-header>
+
+    <x-admin.table :paginator="$coupons">
+        <x-slot:toolbar>
+            <x-admin.search placeholder="Search codes">
+                <x-admin.filter name="type" label="Any type" :options="['fixed' => 'Fixed amount', 'percent' => 'Percentage']" />
+                <x-admin.filter name="status" label="Any status" :options="['active' => 'Active', 'inactive' => 'Inactive', 'expired' => 'Expired']" />
+            </x-admin.search>
+        </x-slot:toolbar>
+
+        <thead>
             <tr>
-              <th>S.N.</th>
-              <th>Coupon Code</th>
-              <th>Type</th>
-              <th>Value</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tfoot>
-            <tr>
-                <th>S.N.</th>
-                <th>Coupon Code</th>
-                <th>Type</th>
-                <th>Value</th>
+                <th>Code</th>
+                <th class="text-right">Discount</th>
+                <th class="text-right">Used</th>
+                <th>Expires</th>
                 <th>Status</th>
-                <th>Action</th>
-              </tr>
-          </tfoot>
-          <tbody>
-            @foreach($coupons as $coupon)   
+                <th><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($coupons as $coupon)
+                @php
+                    $expired = $coupon->expires_at && $coupon->expires_at->isPast();
+                    $usedUp = $coupon->max_uses !== null && $coupon->times_used >= $coupon->max_uses;
+                @endphp
                 <tr>
-                    <td>{{$coupon->id}}</td>
-                    <td>{{$coupon->code}}</td>
                     <td>
-                        @if($coupon->type=='fixed')
-                            <span class="badge badge-primary">{{$coupon->type}}</span>
+                        <a href="{{ route('coupon.edit', $coupon->id) }}" class="font-mono font-medium text-stone-900 hover:underline">{{ $coupon->code }}</a>
+                        <span class="block text-xs text-stone-500">{{ $coupon->type === 'percent' ? 'Percentage' : 'Fixed amount' }}</span>
+                    </td>
+                    <td class="text-right whitespace-nowrap">
+                        @if ($coupon->type === 'percent')
+                            {{ rtrim(rtrim(number_format($coupon->value, 2), '0'), '.') }}%
                         @else
-                            <span class="badge badge-warning">{{$coupon->type}}</span>
+                            ${{ number_format($coupon->value, 2) }}
+                        @endif
+                    </td>
+                    <td class="text-right whitespace-nowrap">
+                        <span @class(['text-red-600' => $usedUp])>{{ number_format($coupon->times_used ?? 0) }}</span>
+                        <span class="text-stone-400">/ {{ $coupon->max_uses !== null ? number_format($coupon->max_uses) : '∞' }}</span>
+                    </td>
+                    <td class="whitespace-nowrap">
+                        @if ($coupon->expires_at)
+                            <span @class(['text-red-600' => $expired])>{{ $coupon->expires_at->format('M j, Y') }}</span>
+                        @else
+                            <span class="text-stone-400">Never</span>
                         @endif
                     </td>
                     <td>
-                        @if($coupon->type=='fixed')
-                            ${{number_format($coupon->value,2)}}
+                        @if ($coupon->status === 'active' && ($expired || $usedUp))
+                            <x-admin.status value="cancel" :label="$expired ? 'Expired' : 'Used up'" />
                         @else
-                            {{$coupon->value}}%
-                        @endif</td>
-                    <td>
-                        @if($coupon->status=='active')
-                            <span class="badge badge-success">{{$coupon->status}}</span>
-                        @else
-                            <span class="badge badge-warning">{{$coupon->status}}</span>
+                            <x-admin.status :value="$coupon->status" />
                         @endif
                     </td>
                     <td>
-                        <a href="{{route('coupon.edit',$coupon->id)}}" class="btn btn-primary btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="edit" data-placement="bottom"><i class="fas fa-edit"></i></a>
-                        <form method="POST" action="{{route('coupon.destroy',[$coupon->id])}}">
-                          @csrf 
-                          @method('delete')
-                              <button class="btn btn-danger btn-sm dltBtn" data-id={{$coupon->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
-                        </form>
+                        <x-admin.actions :label="$coupon->code"
+                            :edit="route('coupon.edit', $coupon->id)"
+                            :delete="route('coupon.destroy', $coupon->id)"
+                            confirm="Delete this coupon? Customers will no longer be able to use the code." />
                     </td>
-                    {{-- Delete Modal --}}
-                    {{-- <div class="modal fade" id="delModal{{$user->id}}" tabindex="-1" role="dialog" aria-labelledby="#delModal{{$user->id}}Label" aria-hidden="true">
-                        <div class="modal-dialog" role="document">
-                          <div class="modal-content">
-                            <div class="modal-header">
-                              <h5 class="modal-title" id="#delModal{{$user->id}}Label">Delete user</h5>
-                              <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                <span aria-hidden="true">&times;</span>
-                              </button>
-                            </div>
-                            <div class="modal-body">
-                              <form method="post" action="{{ route('banners.destroy',$user->id) }}">
-                                @csrf 
-                                @method('delete')
-                                <button type="submit" class="btn btn-danger" style="margin:auto; text-align:center">Parmanent delete user</button>
-                              </form>
-                            </div>
-                          </div>
-                        </div>
-                    </div> --}}
-                </tr>  
-            @endforeach
-          </tbody>
-        </table>
-        <span style="float:right">{{$coupons->links()}}</span>
-        @else
-          <h6 class="text-center">No Coupon found!!! Please create coupon</h6>
-        @endif
-      </div>
-    </div>
-</div>
+                </tr>
+            @empty
+                <x-admin.empty title="No coupons yet" action="Add coupon" :action-url="route('coupon.create')" :colspan="6">
+                    Create a code customers can enter in their cart for a discount.
+                </x-admin.empty>
+            @endforelse
+        </tbody>
+    </x-admin.table>
 @endsection
-
-@push('styles')
-  <link href="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/1.1.3/sweetalert.min.css" />
-  <style>
-      div.dataTables_wrapper div.dataTables_paginate{
-          display: none;
-      }
-      .zoom {
-        transition: transform .2s; /* Animation */
-      }
-
-      .zoom:hover {
-        transform: scale(3.2);
-      }
-  </style>
-@endpush
-
-@push('scripts')
-
-  <!-- Page level plugins -->
-  <script src="{{asset('backend/vendor/datatables/jquery.dataTables.min.js')}}"></script>
-  <script src="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.js')}}"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
-
-  <!-- Page level custom scripts -->
-  <script src="{{asset('backend/js/demo/datatables-demo.js')}}"></script>
-  <script>
-      
-      $('#banner-dataTable').DataTable( {
-            "columnDefs":[
-                {
-                    "orderable":false,
-                    "targets":[4,5]
-                }
-            ]
-        } );
-
-        // Sweet alert
-
-        function deleteData(id){
-            
-        }
-  </script>
-  <script>
-      $(document).ready(function(){
-        $.ajaxSetup({
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            }
-        });
-          $('.dltBtn').click(function(e){
-            var form=$(this).closest('form');
-              var dataID=$(this).data('id');
-              // alert(dataID);
-              e.preventDefault();
-              swal({
-                    title: "Are you sure?",
-                    text: "Once deleted, you will not be able to recover this data!",
-                    icon: "warning",
-                    buttons: true,
-                    dangerMode: true,
-                })
-                .then((willDelete) => {
-                    if (willDelete) {
-                       form.submit();
-                    } else {
-                        swal("Your data is safe!");
-                    }
-                });
-          })
-      })
-  </script>
-@endpush

@@ -1,38 +1,27 @@
 @extends('backend.layouts.master')
 
-@section('title','Order Detail')
+@section('title', 'Update order '.$order->order_number)
 
 @section('main-content')
-<div class="card">
-  <h5 class="card-header">Order Edit</h5>
-  <div class="card-body">
-    <form action="{{route('order.update',$order->id)}}" method="POST">
-      @csrf
-      @method('PATCH')
-      <div class="form-group">
-        <label for="status">Status :</label>
-        <select name="status" id="" class="form-control">
-          <option value="new" {{($order->status=='delivered' || $order->status=="process" || $order->status=="cancel") ? 'disabled' : ''}}  {{(($order->status=='new')? 'selected' : '')}}>New</option>
-          <option value="process" {{($order->status=='delivered'|| $order->status=="cancel") ? 'disabled' : ''}}  {{(($order->status=='process')? 'selected' : '')}}>process</option>
-          <option value="delivered" {{($order->status=="cancel") ? 'disabled' : ''}}  {{(($order->status=='delivered')? 'selected' : '')}}>Delivered</option>
-          <option value="cancel" {{($order->status=='delivered') ? 'disabled' : ''}}  {{(($order->status=='cancel')? 'selected' : '')}}>Cancel</option>
-        </select>
-      </div>
-      <button type="submit" class="btn btn-primary">Update</button>
-    </form>
-  </div>
-</div>
+    <x-admin.page-header :title="'Order '.$order->order_number" subtitle="Update the order status" :back="route('order.show', $order->id)">
+        <x-slot:actions>
+            <a href="{{ route('order.show', $order->id) }}" class="btn-secondary rounded-lg"><x-icon name="eye" class="size-4" /> View order</a>
+        </x-slot:actions>
+    </x-admin.page-header>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+        <x-admin.form-section title="Status" class="min-w-0 lg:col-span-2">
+            @include('backend.order.status-form')
+        </x-admin.form-section>
+
+        <x-admin.form-section title="Summary">
+            <dl class="space-y-2 text-sm">
+                <div class="flex justify-between gap-4"><dt class="text-stone-600">Customer</dt><dd class="text-right text-stone-900">{{ $order->first_name }} {{ $order->last_name }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-stone-600">Items</dt><dd class="text-stone-900">{{ $order->quantity }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-stone-600">Total</dt><dd class="font-medium text-stone-900">${{ number_format((float) $order->total_amount, 2) }}</dd></div>
+                <div class="flex items-center justify-between gap-4"><dt class="text-stone-600">Current status</dt><dd><x-admin.status :value="$order->status" /></dd></div>
+                <div class="flex items-center justify-between gap-4"><dt class="text-stone-600">Payment</dt><dd><x-admin.status :value="$order->payment_status" /></dd></div>
+            </dl>
+        </x-admin.form-section>
+    </div>
 @endsection
-
-@push('styles')
-<style>
-    .order-info,.shipping-info{
-        background:#ECECEC;
-        padding:20px;
-    }
-    .order-info h4,.shipping-info h4{
-        text-decoration: underline;
-    }
-
-</style>
-@endpush

@@ -12,10 +12,20 @@ class CouponController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $coupons = Coupon::orderBy('id', 'DESC')->paginate(10);
-        return view('backend.coupon.index')->with('coupons', $coupons);
+        $search = trim((string) $request->input('search'));
+
+        $coupons = Coupon::query()
+            ->when($search !== '', fn ($q) => $q->where('code', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->when(in_array($request->input('type'), ['fixed', 'percent'], true), fn ($q) => $q->where('type', $request->input('type')))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->when($request->input('status') === 'expired', fn ($q) => $q->whereNotNull('expires_at')->where('expires_at', '<', now()))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('backend.coupon.index', compact('coupons'));
     }
 
     /**

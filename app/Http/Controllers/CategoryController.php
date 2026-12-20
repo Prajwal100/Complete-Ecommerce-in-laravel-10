@@ -12,10 +12,23 @@ class CategoryController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $categories = Category::getAllCategory();
-        return view('backend.category.index', compact('categories'));
+        $search = trim((string) $request->input('search'));
+
+        $categories = Category::with('parent_info')
+            ->when($search !== '', fn ($q) => $q->where('title', 'like', '%'.addcslashes($search, '%_\\').'%'))
+            ->when($request->input('type') === 'parent', fn ($q) => $q->where('is_parent', 1))
+            ->when($request->input('type') === 'child', fn ($q) => $q->where('is_parent', 0))
+            ->when($request->filled('parent'), fn ($q) => $q->where('parent_id', $request->integer('parent')))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        $parents = Category::where('is_parent', 1)->orderBy('title')->pluck('title', 'id');
+
+        return view('backend.category.index', compact('categories', 'parents'));
     }
 
     /**
@@ -43,12 +56,16 @@ class CategoryController extends Controller
             'photo' => 'nullable|string',
             'status' => 'required|in:active,inactive',
             'is_parent' => 'sometimes|in:1',
-            'parent_id' => 'nullable|exists:categories,id',
+            // A sub-category needs a top-level parent.
+            'parent_id' => ['nullable', 'required_unless:is_parent,1', \Illuminate\Validation\Rule::exists('categories', 'id')->where('is_parent', 1)],
         ]);
 
         $slug = generateUniqueSlug($request->title, Category::class);
         $validatedData['slug'] = $slug;
         $validatedData['is_parent'] = $request->input('is_parent', 0);
+        if ($validatedData['is_parent']) {
+            $validatedData['parent_id'] = null;
+        }
 
         $category = Category::create($validatedData);
 
@@ -103,10 +120,14 @@ class CategoryController extends Controller
             'photo' => 'nullable|string',
             'status' => 'required|in:active,inactive',
             'is_parent' => 'sometimes|in:1',
-            'parent_id' => 'nullable|exists:categories,id',
+            // A sub-category needs a top-level parent other than itself.
+            'parent_id' => ['nullable', 'required_unless:is_parent,1', 'not_in:'.$id, \Illuminate\Validation\Rule::exists('categories', 'id')->where('is_parent', 1)],
         ]);
 
         $validatedData['is_parent'] = $request->input('is_parent', 0);
+        if ($validatedData['is_parent']) {
+            $validatedData['parent_id'] = null;
+        }
 
         $status = $category->update($validatedData);
 

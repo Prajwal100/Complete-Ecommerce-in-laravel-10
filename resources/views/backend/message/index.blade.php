@@ -1,121 +1,57 @@
 @extends('backend.layouts.master')
+
+@section('title', 'Messages')
+
 @section('main-content')
-<div class="card">
-  <div class="row">
-    <div class="col-md-12">
-       @include('backend.layouts.notification')
-    </div>
-  </div>
-  <h5 class="card-header">Messages</h5>
-  <div class="card-body">
-    @if(count($messages)>0)
-    <table class="table message-table" id="message-dataTable">
-      <thead>
-        <tr>
-          <th scope="col">ID</th>
-          <th scope="col">Name</th>
-          <th scope="col">Subject</th>
-          <th scope="col">Date</th>
-          <th scope="col">Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        @foreach ( $messages as $message)
+    <x-admin.page-header title="Messages" :subtitle="number_format($messages->total()).' '.\Illuminate\Support\Str::plural('message', $messages->total()).' from the contact form'" />
 
-        <tr class="@if($message->read_at) border-left-success @else bg-light border-left-warning @endif">
-          <td scope="row">{{$loop->index +1}}</td>
-          <td>{{$message->name}} {{$message->read_at}}</td>
-          <td>{{$message->subject}}</td>
-          <td>{{$message->created_at->format('F d, Y h:i A')}}</td>
-          <td>
-            <a href="{{route('message.show',$message->id)}}" class="btn btn-primary btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="view" data-placement="bottom"><i class="fas fa-eye"></i></a>
-            <form method="POST" action="{{route('message.destroy',[$message->id])}}">
-              @csrf 
-              @method('delete')
-                  <button class="btn btn-danger btn-sm dltBtn" data-id={{$message->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
-            </form>
-          </td>
-        </tr>
+    <x-admin.table :paginator="$messages">
+        <x-slot:toolbar>
+            <x-admin.search placeholder="Name, email or subject">
+                <x-admin.filter name="read" label="Read and unread" :options="['unread' => 'Unread', 'read' => 'Read']" />
+            </x-admin.search>
+        </x-slot:toolbar>
 
-        @endforeach
-      </tbody>
-    </table>
-    <nav class="blog-pagination justify-content-center d-flex">
-      {{$messages->links()}}
-    </nav>
-    @else
-      <h2>Messages Empty!</h2>
-    @endif
-  </div>
-</div>
+        <thead>
+            <tr>
+                <th>From</th>
+                <th>Subject</th>
+                <th>Received</th>
+                <th><span class="sr-only">Actions</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($messages as $message)
+                @php $unread = is_null($message->read_at); @endphp
+                <tr @class(['bg-brand-50/40' => $unread])>
+                    <td>
+                        <div class="flex items-center gap-3">
+                            <span @class(['size-2 shrink-0 rounded-full', 'bg-brand-500' => $unread, 'bg-transparent' => ! $unread])>
+                                <span class="sr-only">{{ $unread ? 'Unread' : 'Read' }}</span>
+                            </span>
+                            <div class="min-w-0">
+                                <a href="{{ route('message.show', $message->id) }}" @class(['block max-w-56 truncate hover:underline', 'font-semibold text-stone-900' => $unread, 'text-stone-700' => ! $unread])>{{ $message->name }}</a>
+                                <span class="block max-w-56 truncate text-xs text-stone-500">{{ $message->email }}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="max-w-md">
+                        <span @class(['block truncate', 'font-semibold text-stone-900' => $unread])>{{ $message->subject }}</span>
+                        <span class="block truncate text-xs text-stone-500">{{ \Illuminate\Support\Str::limit($message->message, 90) }}</span>
+                    </td>
+                    <td class="whitespace-nowrap text-stone-500">
+                        <time datetime="{{ $message->created_at?->toIso8601String() }}" title="{{ $message->created_at?->format('F j, Y g:i a') }}">{{ $message->created_at?->format('M j, Y') }}</time>
+                    </td>
+                    <td>
+                        <x-admin.actions :label="'message from '.$message->name"
+                            :show="route('message.show', $message->id)"
+                            :delete="route('message.destroy', $message->id)"
+                            confirm="Delete this message? This cannot be undone." />
+                    </td>
+                </tr>
+            @empty
+                <x-admin.empty title="No messages yet" :colspan="4">Messages sent through the contact page show up here.</x-admin.empty>
+            @endforelse
+        </tbody>
+    </x-admin.table>
 @endsection
-@push('styles')
-  <link href="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/1.1.3/sweetalert.min.css" />
-  <style>
-      div.dataTables_wrapper div.dataTables_paginate{
-          display: none;
-      }
-      .zoom {
-        transition: transform .2s; /* Animation */
-      }
-
-      .zoom:hover {
-        transform: scale(3.2);
-      }
-  </style>
-@endpush
-@push('scripts')
-  <script src="{{asset('backend/vendor/datatables/jquery.dataTables.min.js')}}"></script>
-  <script src="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.js')}}"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
-
-  <!-- Page level custom scripts -->
-  <script src="{{asset('backend/js/demo/datatables-demo.js')}}"></script>
-  <script>
-      
-      $('#message-dataTable').DataTable( {
-            "columnDefs":[
-                {
-                    "orderable":false,
-                    "targets":[4]
-                }
-            ]
-        } );
-
-        // Sweet alert
-
-        function deleteData(id){
-            
-        }
-  </script>
-  <script>
-    $(document).ready(function(){
-      $.ajaxSetup({
-          headers: {
-              'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-          }
-      });
-        $('.dltBtn').click(function(e){
-          var form=$(this).closest('form');
-            var dataID=$(this).data('id');
-            // alert(dataID);
-            e.preventDefault();
-            swal({
-                  title: "Are you sure?",
-                  text: "Once deleted, you will not be able to recover this data!",
-                  icon: "warning",
-                  buttons: true,
-                  dangerMode: true,
-              })
-              .then((willDelete) => {
-                  if (willDelete) {
-                    form.submit();
-                  } else {
-                      swal("Your data is safe!");
-                  }
-              });
-        })
-    })
-  </script>
-@endpush

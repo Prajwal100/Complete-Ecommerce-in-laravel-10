@@ -15,11 +15,24 @@ class ProductReviewController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
-        $reviews=ProductReview::getAllReview();
-        
-        return view('backend.review.index')->with('reviews',$reviews);
+        $search = trim((string) $request->input('search'));
+
+        $reviews = ProductReview::with(['user_info', 'product'])
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $q->where(fn ($q) => $q->where('review', 'like', $like)
+                    ->orWhereHas('product', fn ($q) => $q->where('title', 'like', $like))
+                    ->orWhereHas('user_info', fn ($q) => $q->where('name', 'like', $like)));
+            })
+            ->when(in_array($request->input('rating'), ['1', '2', '3', '4', '5'], true), fn ($q) => $q->where('rate', $request->integer('rating')))
+            ->when(in_array($request->input('status'), ['active', 'inactive'], true), fn ($q) => $q->where('status', $request->input('status')))
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('backend.review.index', compact('reviews'));
     }
 
     /**
@@ -85,8 +98,7 @@ class ProductReviewController extends Controller
      */
     public function edit($id)
     {
-        $review=ProductReview::find($id);
-        // return $review;
+        $review = ProductReview::with(['user_info', 'product'])->findOrFail($id);
         return view('backend.review.edit')->with('review',$review);
     }
 

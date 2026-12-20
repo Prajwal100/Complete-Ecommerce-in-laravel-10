@@ -1,0 +1,148 @@
+/*
+ * Shared design tokens and building blocks for the storefront (shop.css)
+ * and the admin panel (admin.css).
+ */
+@theme {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+    /* One accent colour: used for sale prices, badges and focus rings. Change these to rebrand. */
+    --color-brand-50: oklch(0.97 0.02 40);
+    --color-brand-100: oklch(0.94 0.04 40);
+    --color-brand-200: oklch(0.88 0.08 40);
+    --color-brand-500: oklch(0.66 0.17 38);
+    --color-brand-600: oklch(0.58 0.18 36);
+    --color-brand-700: oklch(0.5 0.16 35);
+
+    --color-ink: oklch(0.21 0.006 56);
+}
+
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-white text-stone-800;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand-500;
+    }
+}
+
+@utility container-shop {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+    @apply btn bg-ink text-white hover:bg-stone-700;
+}
+
+@utility btn-secondary {
+    @apply btn border border-stone-300 bg-white text-stone-900 hover:border-stone-900;
+}
+
+@utility btn-ghost {
+    @apply btn text-stone-700 hover:bg-stone-100;
+}
+
+@utility btn-lg {
+    @apply px-7 py-3.5 text-base;
+}
+
+@utility label {
+    @apply mb-1.5 block text-sm font-medium text-stone-700;
+}
+
+@utility input {
+    @apply block w-full rounded-lg border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 shadow-xs placeholder:text-stone-400 focus:border-stone-900 focus:ring-stone-900;
+}
+
+@utility input-error {
+    @apply mt-1.5 text-sm text-red-600;
+}
+
+@utility card {
+    @apply rounded-2xl border border-stone-200 bg-white;
+}
+
+@utility eyebrow {
+    @apply text-xs font-semibold tracking-[0.18em] text-stone-500 uppercase;
+}
+
+@utility section-title {
+    @apply text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl;
+}
+
+@utility link {
+    @apply font-medium text-stone-900 underline decoration-stone-300 underline-offset-4 transition hover:decoration-stone-900;
+}
+
+@layer components {
+    /* Text written by shop admins in the rich-text editor. */
+    .prose-shop {
+        @apply text-[15px] leading-7 text-stone-600;
+    }
+
+    .prose-shop :where(p, ul, ol, blockquote, table) {
+        @apply mb-4;
+    }
+
+    .prose-shop :where(h1, h2, h3, h4) {
+        @apply mt-6 mb-3 font-semibold text-stone-900;
+    }
+
+    .prose-shop :where(ul) {
+        @apply list-disc pl-5;
+    }
+
+    .prose-shop :where(ol) {
+        @apply list-decimal pl-5;
+    }
+
+    .prose-shop :where(a) {
+        @apply link;
+    }
+
+    .prose-shop :where(img) {
+        @apply my-4 h-auto max-w-full rounded-xl;
+    }
+
+    .prose-shop :where(blockquote) {
+        @apply border-l-2 border-stone-300 pl-4 italic;
+    }
+}
+
+@layer components {
+    .powered-by a {
+        @apply underline decoration-stone-300 underline-offset-2 hover:text-stone-900;
+    }
+}
+
+@layer components {
+    /* Admin-written HTML often carries inline font styles; keep the shop's font. */
+    .prose-shop * {
+        font-family: inherit !important;
+    }
+}
+
+@utility btn-sm {
+    @apply gap-1.5 px-3.5 py-1.5 text-[13px];
+}
+
+@utility btn-danger {
+    @apply btn bg-red-600 text-white hover:bg-red-700;
+}
+
+@utility badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+}
