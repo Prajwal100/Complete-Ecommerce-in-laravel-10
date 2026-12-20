@@ -11,3 +11,8 @@ Homestead.json
 Homestead.yaml
 npm-debug.log
 yarn-error.log
+/.phpunit.cache
+
+# Editor and OS files
+.DS_Store
+/.idea

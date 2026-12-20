@@ -46,8 +46,8 @@ class UsersController extends Controller
         ]);
 
         try {
-            $validated['password'] = Hash::make($validated['password']);
-            $user = User::create($validated);
+            $user = new User();
+            $user->forceFill($validated)->save();
             
             return redirect()->route('users.index')
                 ->with('success', 'Successfully added user');
@@ -109,7 +109,7 @@ class UsersController extends Controller
                 unset($validated['password']);
             }
             
-            $status = $user->update($validated);
+            $status = $user->forceFill($validated)->save();
             
             return redirect()->route('users.index')
                 ->with($status ? 'success' : 'error',

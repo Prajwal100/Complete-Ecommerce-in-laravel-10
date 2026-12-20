@@ -15,7 +15,13 @@ return [
     |--------------------------------------------------------------------------
      */
 
-    'use_package_routes'       => true,
+    'use_package_routes'       => false, // routes are registered in routes/web.php behind auth + admin
+
+    //Middlewares to be applied to default routes when use_package_routes is true
+    'middlewares'              => ['web', 'auth', 'admin'],
+
+    //The url prefix to this package.
+    'url_prefix'               => 'laravel-filemanager',
 
     /*
     |--------------------------------------------------------------------------
@@ -48,28 +54,33 @@ return [
     'folder_categories'        => [
         'file'  => [
             'folder_name'  => 'files',
-            'startup_view' => 'grid',
-            'max_size'     => 50000, // size in KB
+            'startup_view' => 'list',
+            'max_size'     => 5120, // size in KB
+            'thumb' => true,
+            'thumb_width' => 80,
+            'thumb_height' => 80,
             'valid_mime'   => [
                 'image/jpeg',
                 'image/pjpeg',
                 'image/png',
                 'image/gif',
-                'image/svg+xml',
+                'image/webp',
+                'application/pdf',
             ],
         ],
         'image' => [
             'folder_name'  => 'photos',
-            'startup_view' => 'list',
-            'max_size'     => 50000, // size in KB
+            'startup_view' => 'grid',
+            'max_size'     => 5120, // size in KB
+            'thumb' => true,
+            'thumb_width' => 80,
+            'thumb_height' => 80,
             'valid_mime'   => [
                 'image/jpeg',
                 'image/pjpeg',
                 'image/png',
                 'image/gif',
-                'image/svg+xml',
-                'application/pdf',
-                'text/plain',
+                'image/webp',
             ],
         ],
     ],
@@ -92,20 +103,74 @@ return [
 
     'disk'                     => 'public',
 
+    'temporary_url_duration'   => 30,
+
+    's3_acls_disabled'         => false,
+
     'rename_file'              => false,
 
-    'alphanumeric_filename'    => false,
+    'rename_duplicates'        => false,
 
-    'alphanumeric_directory'   => false,
+    'alphanumeric_filename'    => true,
 
-    'should_validate_size'     => false,
+    'alphanumeric_directory'   => true,
 
-    'should_validate_mime'     => false,
+    // When creating folder or renaming folder/file, automatically convert to alphanumeric instead of error
+    'convert_to_alphanumeric'  => true,
+
+    'should_validate_size'     => true,
+
+    'should_validate_mime'     => true,
 
     // behavior on files with identical name
     // setting it to true cause old file replace with new one
     // setting it to false show `error-file-exist` error and stop upload
     'over_write_on_duplicate'  => false,
+
+    // mimetypes of executables to prevent from uploading
+    'disallowed_mimetypes' => ['text/x-php', 'application/x-php', 'application/x-httpd-php', 'text/html', 'text/plain', 'image/svg+xml', 'application/javascript', 'text/javascript'],
+
+    // extensions of executables to prevent from uploading
+    'disallowed_extensions' => ['php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'pht', 'html', 'htm', 'shtml', 'svg', 'svgz', 'js', 'htaccess', 'sh', 'exe'],
+
+    // Item Columns
+    'item_columns' => ['name', 'url', 'time', 'icon', 'is_file', 'is_image', 'thumb_url'],
+
+    // Output files in reverse
+    'is_reverse_view' => false,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Image Optimization
+    |--------------------------------------------------------------------------
+     */
+
+    // If true, supported images will be re-encoded during upload.
+    // Set format to convert uploads, for example "webp", "avif", "jpg", or "png".
+    // Also accepts "gif", "bmp", "tiff", "jp2", and "heic" when supported by the image driver.
+    // GD WebP/AVIF output requires PHP's imagewebp()/imageavif() functions.
+    // quality is only applied to jpeg, webp, and avif outputs and is clamped to 0..100.
+    // progressive only affects jpeg output.
+    'optimize_uploaded_images' => [
+        'enabled' => false,
+        'format' => null,
+        'quality' => 85,
+        'max_width' => null,
+        'max_height' => null,
+        'progressive' => true,
+        'keep_original_when_larger' => true,
+        'mimetypes' => [
+            'image/jpeg',
+            'image/pjpeg',
+            'image/png',
+            'image/webp',
+            'image/avif',
+            'image/bmp',
+            'image/tiff',
+            'image/jp2',
+            'image/heic',
+        ],
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -164,4 +229,6 @@ return [
     'php_ini_overrides'        => [
         'memory_limit' => '256M',
     ],
+
+    'intervention_driver' => 'gd', // options: gd, imagick
 ];

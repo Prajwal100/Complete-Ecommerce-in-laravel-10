@@ -1,4 +1,5 @@
 <!-- Meta Tag -->
+<meta name="csrf-token" content="{{ csrf_token() }}">
 @yield('meta')
 <!-- Title Tag  -->
 <title>@yield('title')</title>

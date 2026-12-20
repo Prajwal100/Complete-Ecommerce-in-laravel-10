@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Socialite;
 use App\Models\User;
 use Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 class LoginController extends Controller
 {
     /*
@@ -45,29 +47,56 @@ class LoginController extends Controller
         $this->middleware('guest')->except('logout');
     }
 
+    /** Social sign-in providers that are configured in config/services.php. */
+    private const PROVIDERS = ['google', 'facebook', 'github'];
+
     public function redirect($provider)
     {
-        // dd($provider);
-     return Socialite::driver($provider)->redirect();
+        abort_unless(in_array($provider, self::PROVIDERS, true), 404);
+        return Socialite::driver($provider)->redirect();
     }
- 
+
     public function Callback($provider)
     {
-        $userSocial =   Socialite::driver($provider)->stateless()->user();
-        $users      =   User::where(['email' => $userSocial->getEmail()])->first();
-        // dd($users);
-        if($users){
-            Auth::login($users);
-            return redirect('/')->with('success','You are login from '.$provider);
-        }else{
-            $user = User::create([
-                'name'          => $userSocial->getName(),
-                'email'         => $userSocial->getEmail(),
-                'image'         => $userSocial->getAvatar(),
-                'provider_id'   => $userSocial->getId(),
-                'provider'      => $provider,
-            ]);
-         return redirect()->route('home');
+        abort_unless(in_array($provider, self::PROVIDERS, true), 404);
+
+        try {
+            $userSocial = Socialite::driver($provider)->user();
+        } catch (\Throwable $e) {
+            return redirect()->route('login.form')->with('error', 'Social sign-in failed. Please try again.');
         }
+
+        $email = strtolower((string) $userSocial->getEmail());
+        if ($email === '') {
+            return redirect()->route('login.form')->with('error', 'Your '.$provider.' account did not share an email address.');
+        }
+
+        $user = User::where('email', $email)->first();
+
+        if ($user) {
+            // Only sign in an account that was created with this same social
+            // account. Never link a password account (and never an admin) just
+            // because the email matches: that allowed account takeover.
+            if ($user->role === 'admin' || $user->provider !== $provider || (string) $user->provider_id !== (string) $userSocial->getId()) {
+                return redirect()->route('login.form')->with('error', 'An account with this email already exists. Please sign in with your password.');
+            }
+            if ($user->status !== 'active') {
+                return redirect()->route('login.form')->with('error', 'Your account is not active.');
+            }
+        } else {
+            $user = new User([
+                'name'        => $userSocial->getName() ?: Str::before($email, '@'),
+                'email'       => $email,
+                'password'    => Hash::make(Str::random(40)),
+                'provider_id' => (string) $userSocial->getId(),
+                'provider'    => $provider,
+            ]);
+            $user->forceFill(['role' => 'user', 'status' => 'active'])->save();
+        }
+
+        Auth::login($user);
+        request()->session()->regenerate();
+
+        return redirect()->route('home')->with('success', 'You are logged in with '.$provider);
     }
 }

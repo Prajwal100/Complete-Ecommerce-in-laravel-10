@@ -17,14 +17,6 @@
         <label for="review">Review</label>
       <textarea name="review" id="" cols="20" rows="10" class="form-control">{{$review->review}}</textarea>
       </div>
-      <div class="form-group">
-        <label for="status">Status :</label>
-        <select name="status" id="" class="form-control">
-          <option value="">--Select Status--</option>
-          <option value="active" {{(($review->status=='active')? 'selected' : '')}}>Active</option>
-          <option value="inactive" {{(($review->status=='inactive')? 'selected' : '')}}>Inactive</option>
-        </select>
-      </div>
       <button type="submit" class="btn btn-primary">Update</button>
     </form>
   </div>

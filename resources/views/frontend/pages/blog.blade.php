@@ -49,7 +49,9 @@
                         @endforeach
                         <div class="col-12">
                             <!-- Pagination -->
-                            {{-- {{$posts->appends($_GET)->links()}} --}}
+                            @if($posts instanceof \Illuminate\Contracts\Pagination\Paginator)
+                                {{$posts->appends(request()->query())->links()}}
+                            @endif
                             <!--/ End Pagination -->
                         </div>
                     </div>

@@ -207,7 +207,9 @@
                         </div>
                         <div class="row">
                             <div class="col-md-12 justify-content-center d-flex">
-                                {{$products->appends($_GET)->links()}}
+                                @if($products instanceof \Illuminate\Contracts\Pagination\Paginator)
+                                {{$products->appends(request()->query())->links()}}
+                                @endif
                             </div>
                           </div>
 

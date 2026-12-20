@@ -1,182 +1,178 @@
 [![github-follow](https://img.shields.io/github/followers/Prajwal100?label=Follow&logoColor=purple&style=social)](https://github.com/Prajwal100)
 [![GitHub stars](https://img.shields.io/github/stars/Prajwal100/Complete-Ecommerce-in-laravel-10.svg?style=social)](https://github.com/Prajwal100/Complete-Ecommerce-in-laravel-10/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/Prajwal100/Complete-Ecommerce-in-laravel-10.svg)](https://github.com/Prajwal100/Complete-Ecommerce-in-laravel-10/network)
+[![Tests](https://github.com/Prajwal100/Complete-Ecommerce-in-laravel-10/actions/workflows/tests.yml/badge.svg)](https://github.com/Prajwal100/Complete-Ecommerce-in-laravel-10/actions/workflows/tests.yml)
 [![license](https://img.shields.io/badge/License-MIT-brightgreen.svg)](https://choosealicense.com/licenses/mit/)
 [![Buy Me A Coffee](https://img.shields.io/badge/Support-Buy%20Me%20A%20Coffee-yellow?style=flat-square&logo=buy-me-a-coffee)](https://buymeacoffee.com/prajwalrai/support-my-work-complete-laravel-e-commerce-project)
 
-# 🚀 Complete E-commerce Website in Laravel 10
+# Complete E-commerce Website in Laravel
 
-A full-fledged **eCommerce solution** built on **Laravel 10**, featuring a modern UI, powerful admin panel, seamless payment integration, and a user-friendly shopping experience.
+A free, open-source shop built with Laravel: storefront, cart, coupons, PayPal and cash on delivery checkout, blog, and an admin panel. The repository keeps its old name, but the code now runs on **Laravel 13**.
 
-## 📋 Requirements
+> **Sponsored by [Nepvox AI](https://nepvox.com/).** Nepvox turns text into natural speech in many languages and accents ([Text to Speech](https://nepvox.com/text-to-speech)), transcribes audio and video from an upload, a recording or a link ([Speech to Text](https://nepvox.com/speech-to-text)), makes multi-speaker audio, and offers all of it through an [API](https://nepvox.com/api-docs). This template has an optional "Listen to this product" button that uses it (see below). It is off by default.
 
-- PHP >= 8.1
-- Composer
-- Node.js & NPM
-- MySQL/PostgreSQL
-- Laravel 10.x
+> **Security notice (December 2026).** Versions before this update had serious security problems, including a way for any customer to make themselves an admin. If you run a shop built from this template, read [docs/SECURITY-ADVISORY.md](docs/SECURITY-ADVISORY.md) and update.
 
-## 🌟 Features
+## Requirements
 
-### 🔹 **Frontend**
+- PHP 8.3 or newer, with the `exif`, `gd`, `mbstring`, `pdo_mysql` and `fileinfo` extensions
+- Composer 2
+- MySQL 8 / MariaDB 10.6 or newer
+- Node.js is only needed if you want to rebuild the CSS and JS in `public/`
 
-- ⚡ **Progressive Web App (PWA) support**
-- 🎨 **Modern & responsive design**
-- 🛒 **Shopping cart, wishlist, and order tracking**
-- 🔎 **SEO-friendly URLs & metadata**
-- 💳 **Integrated PayPal payment gateway**
-- 📢 **Social login (Google, Facebook, Github)**
-- 💬 **Multi-level comments & reviews**
+## Features
 
-### 🔹 **Admin Dashboard**
+**Storefront**
+- Responsive design, product search, categories, brands and pagination
+- Product sizes that the customer picks before adding to the cart
+- Cart, wishlist, coupons with expiry dates and usage limits
+- Checkout with cash on delivery or PayPal (prices and totals are always worked out on the server)
+- Order tracking and PDF invoices
+- Social login (Google, Facebook, GitHub)
+- Product reviews and blog comments
+- Optional "Listen to this product" audio, powered by Nepvox AI
 
-- 🎛️ **Role management**
-- 📊 **Advanced analytics & reporting**
-- 🛍️ **Product & order management**
-- 🔔 **Real-time notifications & messaging**
-- 🏷️ **Coupon & discount system**
-- 📰 **Blog & category management**
-- 📸 **Media & banner manager**
+**Admin panel**
+- Products, categories, brands, banners, shipping methods and coupons
+- Orders, with notifications for new ones
+- Users, reviews, comments and messages
+- Blog posts, categories and tags
+- File manager for images (admins only)
+- Shop settings, including the footer credit and the listen button
 
-### 🔹 **User Dashboard**
+**Customer dashboard**
+- Order history and status
+- Own reviews and comments
+- Profile and password
 
-- 📦 **Order history & tracking**
-- 💬 **Review & comment system**
-- 🔧 **Profile customization**
+## Installation
 
----
-
-## 🛠️ Installation Guide
-
-### 🔹 **Step 1: Clone the Repository**
+### 1. Get the code
 
 ```sh
 git clone https://github.com/Prajwal100/Complete-Ecommerce-in-laravel-10.git
 cd Complete-Ecommerce-in-laravel-10
-```
-
-### 🔹 **Step 2: Install Dependencies**
-
-```sh
 composer install
-npm install
 ```
 
-### 🔹 **Step 3: Environment Setup**
+### 2. Configure
 
 ```sh
 cp .env.example .env
-php artisan key:generate
 ```
 
-Update `.env` with your database credentials, PayPal settings, and social login configurations.
+Edit `.env`:
 
-### 🔹 **Step 4: Database Configuration**
+- `APP_URL`: the address of your shop.
+- `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`: create an empty database first.
+- Keep `APP_ENV=production` and `APP_DEBUG=false` on a live server. Set `APP_DEBUG=true` only on your own computer.
+- PayPal (optional): `PAYPAL_MODE`, `PAYPAL_SANDBOX_CLIENT_ID` and `PAYPAL_SANDBOX_CLIENT_SECRET` (or the `LIVE` ones), and `PAYPAL_CURRENCY`. Without them, checkout offers cash on delivery only.
+- Social login (optional): the `GOOGLE_*`, `FACEBOOK_*` and `GITHUB_*` client id and secret.
+
+### 3. Install
 
 ```sh
-php artisan migrate --seed
+php artisan shop:install --demo
 ```
 
-**Note:** The seeder will create the admin user. Alternatively, you can import `database/e-shop.sql` manually.
+This one command:
 
-### 🔹 **Step 5: Setup Storage**
+- generates the app key if it is missing
+- creates the tables
+- asks for the first admin's email and a password (at least 12 characters)
+- loads demo products, categories, banners, blog posts and two demo coupons (leave out `--demo` for an empty shop)
+- links `storage/` so uploaded images are served
 
-```sh
-php artisan storage:link
-```
+There is **no default admin account**. For a non-interactive install (Docker, CI), set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the environment, or pass `--email` and `--password`, and add `--no-interaction`.
 
-### 🔹 **Step 6: Run the Application**
+### 4. Run
 
 ```sh
 php artisan serve
 ```
 
-🔗 Open `http://localhost:8000`
+Open http://localhost:8000. The admin panel is at http://localhost:8000/admin.
 
-### **Admin Login Credentials:**
+On a real server, point the web root at `public/` and make `storage/` and `bootstrap/cache/` writable by the web server.
 
-📧 **Email:** `admin@gmail.com`  
-🔑 **Password:** `1111`
+## Optional: "Listen to this product" (Nepvox AI)
 
----
+Shop owners can add a button to each product page that reads the product's title and description aloud. It uses the [Nepvox AI Text to Speech API](https://nepvox.com/api-docs) with **your own** Nepvox account. It stays off and hidden until you turn it on and add a key.
 
-## 🤖 Powered by NepVox AI - Complete AI Solution
+1. [Create a Nepvox account](https://nepvox.com/register), then go to **Settings → API keys** and create a key.
+2. In your shop, open **Admin → Settings**.
+3. Tick **Show the "Listen to this product" button**, paste the API key, and enter a voice name such as `en-US-AndrewNeural`. You can see the available voices for a language at `https://nepvox.com/api/voices?language=English`.
+4. Save. The button appears on product pages.
 
-🚀 **[NepVox AI](https://nepvox.com/)** is a cutting-edge **online AI application** that provides three powerful AI capabilities in one platform:
+How it works:
 
-### 🎙️ **Text-to-Speech (TTS)**
-- Convert any text into natural, human-like voice
-- Multiple languages and voice options
-- Perfect for videos, accessibility, podcasts, and e-learning
+- The key is stored encrypted in the database and is never sent to the browser.
+- When a visitor presses the button, your server sends the product text (up to 1,500 characters) to Nepvox and gets back an audio link.
+- The link is cached for 7 days per product and voice, so each description is converted once rather than on every click. Editing the description creates new audio.
+- The button is rate limited per visitor.
+- Usage counts against your Nepvox plan. See [nepvox.com/pricing](https://nepvox.com/pricing) for plans.
 
-### 🗣️ **Speech-to-Text (STT)**
-- Transcribe audio and speech to text with high accuracy
-- Real-time transcription support
-- Ideal for meetings, interviews, and voice notes
+To turn it off, untick the box or remove the key.
 
-### 🎨 **Text-to-Image (TTI)**
-- Generate stunning images from text descriptions
-- AI-powered image creation
-- Creative design and content generation
+## Footer credit
 
-### ✨ **Key Features:**
-- ✅ **All-in-One Platform**: TTS, STT, and TTI in a single application
-- ✅ **Multiple Languages**: Support for various languages and voices
-- ✅ **API Integration**: Simple API for seamless business integration
-- ✅ **High Quality**: Professional-grade AI technology
-- ✅ **User-Friendly**: Intuitive interface for all skill levels
+The shop footer shows a small, visible line: "Free shop template sponsored by Nepvox AI" (or "Product audio powered by Nepvox AI" when the listen button is on). The link has `rel="sponsored nofollow"`. You can remove it any time in **Admin → Settings**: untick *Show the small "sponsored by Nepvox AI" credit in the shop footer*. Nothing else changes when you turn it off.
 
-🎯 **Perfect for:** Content creators, developers, businesses, educators, and anyone looking to leverage AI technology.
+Earlier versions of this template had a hidden link to nepvox.com in the footer. It has been removed; the maintainer did not intend shops to carry hidden links. If your shop still has it, delete the `display:none` link from `resources/views/frontend/layouts/footer.blade.php` or update.
 
-🔗 **Try it now:** [Visit NepVox AI](https://nepvox.com/) | [Documentation](https://nepvox.com/)
+## Tests
 
----
+```sh
+php artisan test
+```
 
-## 📷 Screenshots
+The tests use an in-memory SQLite database and cover the security fixes, cart and checkout totals, coupons, PayPal (with a mocked PayPal API), catalog pages and the Nepvox button (with a faked Nepvox API). GitHub Actions runs them, plus `composer audit`, on every push and pull request and once a week.
 
-### **Admin Panel**
+## Screenshots
+
+The screenshots below are from an older version; the layout is the same, but the product page now has size options and the settings page has the new options described above.
+
+**Admin panel**
 
 ![Admin](https://user-images.githubusercontent.com/29488275/90719413-13b82200-e2d4-11ea-8ca0-f0e5551c4c9d.png)
 
-### **Product Management**
+**Product management**
 
 ![Products](https://user-images.githubusercontent.com/29488275/90719534-61348f00-e2d4-11ea-8a81-409daee0ad94.png)
 
-### **User Dashboard**
+**User dashboard**
 
 ![User Dashboard](https://user-images.githubusercontent.com/29488275/90719563-7a3d4000-e2d4-11ea-9e6a-56caac13b146.png)
 
----
+## Upgrading an existing shop
 
-## 📩 Contact Me
+1. Back up your database and files.
+2. Update the code and run `composer install`.
+3. Run `php artisan migrate`. This changes money columns to decimals and adds sizes to cart rows, coupon limits and the new settings.
+4. If you used the old default admin (`admin@gmail.com`), change its password or create a new admin with `php artisan shop:install` and remove the old one.
+5. Read [docs/SECURITY-ADVISORY.md](docs/SECURITY-ADVISORY.md) for what changed and how to check your shop.
 
-💼 Need a **Full Stack Laravel Developer**? Let's work together!
+## Contact
 
-📧 **Email:** Prajwal.iar@gmail.com
-📲 **WhatsApp:** +977-9818441226
+Need a full-stack Laravel developer? Let's work together.
 
-🔗 **[Hire Me on Upwork](https://www.upwork.com/freelancers/~01210bb2575a8c05a9)**
+- Email: Prajwal.iar@gmail.com
+- WhatsApp: +977-9818441226
+- [Hire me on Upwork](https://www.upwork.com/freelancers/~01210bb2575a8c05a9)
 
-### ☕ Support My Work
+If this project helps you, you can [buy me a coffee](https://buymeacoffee.com/prajwalrai/support-my-work-complete-laravel-e-commerce-project).
 
-If you find this project helpful, consider [buying me a coffee](https://buymeacoffee.com/prajwalrai/support-my-work-complete-laravel-e-commerce-project). Your support helps maintain and improve this project! 🚀
+## Contributing
 
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
+Pull requests are welcome. Please run `php artisan test` before sending one. To report a security problem, email the address above instead of opening a public issue.
 
 1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+2. Create a branch (`git checkout -b feature/my-change`)
+3. Commit your changes
+4. Push the branch and open a pull request
 
----
+## License
 
-## 📜 License
+MIT. Use it and change it freely.
 
-🔹 This project is **MIT Licensed** – Feel free to use & modify!
-
-⭐ **If you find this project helpful, don't forget to star it!** ⭐
+If you find this project helpful, please give it a star.

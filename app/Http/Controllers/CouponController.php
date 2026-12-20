@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use App\Models\Coupon;
 use Illuminate\Http\Request;
 use App\Models\Cart;
+use App\Support\CartTotals;
 class CouponController extends Controller
 {
     /**
@@ -38,8 +39,10 @@ class CouponController extends Controller
         $validated = $request->validate([
             'code' => 'required|string|max:50|unique:coupons,code',
             'type' => 'required|in:fixed,percent',
-            'value' => 'required|numeric|min:0',
-            'status' => 'required|in:active,inactive'
+            'value' => 'required|numeric|min:0|max:'.($request->input('type') === 'percent' ? '100' : '99999999'),
+            'status' => 'required|in:active,inactive',
+            'expires_at' => 'nullable|date',
+            'max_uses' => 'nullable|integer|min:1',
         ]);
 
         try {
@@ -90,8 +93,10 @@ class CouponController extends Controller
         $validated = $request->validate([
             'code' => 'required|string|max:50|unique:coupons,code,' . $id,
             'type' => 'required|in:fixed,percent',
-            'value' => 'required|numeric|min:0',
-            'status' => 'required|in:active,inactive'
+            'value' => 'required|numeric|min:0|max:'.($request->input('type') === 'percent' ? '100' : '99999999'),
+            'status' => 'required|in:active,inactive',
+            'expires_at' => 'nullable|date',
+            'max_uses' => 'nullable|integer|min:1',
         ]);
 
         try {
@@ -135,26 +140,24 @@ class CouponController extends Controller
             'code' => 'required|string|max:50'
         ]);
 
-        $coupon = Coupon::where('code', $validated['code'])
-            ->where('status', 'active')
-            ->first();
+        $coupon = Coupon::where('code', $validated['code'])->first();
 
-        if (!$coupon) {
+        if (!$coupon || !$coupon->isUsable()) {
             return back()->with('error', 'Invalid coupon code. Please try again.');
         }
 
-        $totalPrice = Cart::where('user_id', auth()->user()->id)
-            ->where('order_id', null)
-            ->sum('price');
+        $totals = new CartTotals(CartTotals::openCartFor(auth()->id()), null, $coupon);
 
-        if ($totalPrice <= 0) {
+        if ($totals->subTotal <= 0) {
             return back()->with('error', 'Your cart is empty.');
         }
 
+        // Only the coupon id is trusted later; the amount is recalculated
+        // from the database at checkout and payment time.
         session()->put('coupon', [
             'id' => $coupon->id,
             'code' => $coupon->code,
-            'value' => $coupon->discount($totalPrice)
+            'value' => $totals->discount,
         ]);
 
         return back()->with('success', 'Coupon successfully applied');

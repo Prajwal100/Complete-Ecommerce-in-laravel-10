@@ -29,7 +29,18 @@ class StatusNotification extends Notification
      */
     public function via($notifiable)
     {
-        return ['database','broadcast'];
+        // Broadcast only when a real broadcaster is configured. With the old
+        // default (pusher + empty keys) sending threw after the order was
+        // saved, so customers saw an error and thought it failed (#103).
+        $driver = config('broadcasting.default');
+        $broadcast = match ($driver) {
+            'pusher' => filled(config('broadcasting.connections.pusher.key')) && filled(config('broadcasting.connections.pusher.secret')),
+            'ably' => filled(config('broadcasting.connections.ably.key')),
+            null, 'null', 'log' => false,
+            default => true,
+        };
+
+        return $broadcast ? ['database', 'broadcast'] : ['database'];
     }
 
     /**

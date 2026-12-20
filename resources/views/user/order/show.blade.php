@@ -29,7 +29,7 @@
             <td>{{$order->first_name}} {{$order->last_name}}</td>
             <td>{{$order->email}}</td>
             <td>{{$order->quantity}}</td>
-            <td>${{$order->shipping->price}}</td>
+            <td>${{number_format($order->shipping_charge,2)}}</td>
             <td>${{number_format($order->total_amount,2)}}</td>
             <td>
                 @if($order->status=='new')
@@ -43,11 +43,6 @@
                 @endif
             </td>
             <td>
-                <form method="POST" action="{{route('order.destroy',[$order->id])}}">
-                  @csrf
-                  @method('delete')
-                      <button class="btn btn-danger btn-sm dltBtn" data-id={{$order->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
-                </form>
             </td>
 
         </tr>
@@ -78,11 +73,8 @@
                         <td> : {{$order->status}}</td>
                     </tr>
                     <tr>
-                      @php
-                          $shipping_charge=DB::table('shippings')->where('id',$order->shipping_id)->pluck('price');
-                      @endphp
                         <td>Shipping Charge</td>
-                        <td> :${{$order->shipping->price}}</td>
+                        <td> :${{number_format($order->shipping_charge,2)}}</td>
                     </tr>
                     <tr>
                         <td>Total Amount</td>
@@ -133,6 +125,26 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="order-items mt-4">
+      <h4 class="text-center pb-2">ORDER ITEMS</h4>
+      <table class="table table-bordered">
+        <thead>
+          <tr><th>Product</th><th>Size</th><th>Unit price</th><th>Quantity</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+          @foreach($order->cart_info as $item)
+          <tr>
+            <td>{{ optional($item->product)->title ?? 'Deleted product' }}</td>
+            <td>{{ $item->size ?? '-' }}</td>
+            <td>${{ number_format($item->price,2) }}</td>
+            <td>{{ $item->quantity }}</td>
+            <td>${{ number_format($item->amount,2) }}</td>
+          </tr>
+          @endforeach
+        </tbody>
+      </table>
     </section>
     @endif
 

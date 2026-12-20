@@ -198,42 +198,33 @@ class FrontendController extends Controller
         return view('frontend.pages.product-grids')->with('products',$products)->with('recent_products',$recent_products);
     }
 
+    // Category, sub-category and brand pages: paginated (they used to load
+    // every product at once, which made big shops slow, issue #104).
     public function productBrand(Request $request){
-        $products=Brand::getProductByBrand($request->slug);
-        $recent_products=Product::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        if(request()->is('e-shop.loc/product-grids')){
-            return view('frontend.pages.product-grids')->with('products',$products->products)->with('recent_products',$recent_products);
-        }
-        else{
-            return view('frontend.pages.product-lists')->with('products',$products->products)->with('recent_products',$recent_products);
-        }
-
+        $brand = Brand::where('slug', $request->slug)->firstOrFail();
+        return $this->productListing($request, Product::where('brand_id', $brand->id));
     }
     public function productCat(Request $request){
-        $products=Category::getProductByCat($request->slug);
-        // return $request->slug;
-        $recent_products=Product::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-
-        if(request()->is('e-shop.loc/product-grids')){
-            return view('frontend.pages.product-grids')->with('products',$products->products)->with('recent_products',$recent_products);
-        }
-        else{
-            return view('frontend.pages.product-lists')->with('products',$products->products)->with('recent_products',$recent_products);
-        }
-
+        $category = Category::where('slug', $request->slug)->firstOrFail();
+        return $this->productListing($request, Product::where('cat_id', $category->id));
     }
     public function productSubCat(Request $request){
-        $products=Category::getProductBySubCat($request->sub_slug);
-        // return $products;
-        $recent_products=Product::where('status','active')->orderBy('id','DESC')->limit(3)->get();
+        $category = Category::where('slug', $request->sub_slug)->firstOrFail();
+        return $this->productListing($request, Product::where('child_cat_id', $category->id));
+    }
 
-        if(request()->is('e-shop.loc/product-grids')){
-            return view('frontend.pages.product-grids')->with('products',$products->sub_products)->with('recent_products',$recent_products);
-        }
-        else{
-            return view('frontend.pages.product-lists')->with('products',$products->sub_products)->with('recent_products',$recent_products);
-        }
+    private function productListing(Request $request, $query)
+    {
+        $grid = $request->query('view') === 'grid';
+        $perPage = (int) $request->input('show', $grid ? 9 : 6);
+        $perPage = in_array($perPage, [6, 9, 15, 21, 30], true) ? $perPage : ($grid ? 9 : 6);
 
+        $products = $query->where('status', 'active')->orderBy('id', 'DESC')->paginate($perPage)->withQueryString();
+        $recent_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
+
+        return view($grid ? 'frontend.pages.product-grids' : 'frontend.pages.product-lists')
+            ->with('products', $products)
+            ->with('recent_products', $recent_products);
     }
 
     public function blog(Request $request){
@@ -332,55 +323,55 @@ class FrontendController extends Controller
         return view('frontend.pages.login');
     }
     public function loginSubmit(Request $request){
-        $data= $request->all();
-        if(Auth::attempt(['email' => $data['email'], 'password' => $data['password'],'status'=>'active'])){
-            Session::put('user',$data['email']);
+        $data = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string',
+        ]);
+        if(Auth::attempt(['email' => $data['email'], 'password' => $data['password'],'status'=>'active'], $request->boolean('remember'))){
+            $request->session()->regenerate();
             request()->session()->flash('success','Successfully login');
-            return redirect()->route('home');
+            return redirect()->intended(route('home'));
         }
         else{
             request()->session()->flash('error','Invalid email and password pleas try again!');
-            return redirect()->back();
+            return redirect()->back()->withInput($request->only('email'));
         }
     }
 
-    public function logout(){
-        Session::forget('user');
+    public function logout(Request $request){
         Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
         request()->session()->flash('success','Logout successfully');
-        return back();
+        return redirect()->route('home');
     }
 
     public function register(){
         return view('frontend.pages.register');
     }
     public function registerSubmit(Request $request){
-        // return $request->all();
-        $this->validate($request,[
-            'name'=>'string|required|min:2',
-            'email'=>'string|required|unique:users,email',
-            'password'=>'required|min:6|confirmed',
+        $data = $request->validate([
+            'name'=>'string|required|min:2|max:255',
+            // issue #137: a real email address, stored lowercase
+            'email'=>'required|string|email|max:255|unique:users,email',
+            'password'=>['required','confirmed', \Illuminate\Validation\Rules\Password::min(8)],
         ]);
-        $data=$request->all();
-        // dd($data);
-        $check=$this->create($data);
-        Session::put('user',$data['email']);
-        if($check){
-            request()->session()->flash('success','Successfully registered');
-            return redirect()->route('home');
-        }
-        else{
-            request()->session()->flash('error','Please try again!');
-            return back();
-        }
+        $user = $this->create($data);
+        // Sign the new customer in (the old code only set a session flag, so
+        // adding to cart right after registering gave a 500).
+        Auth::login($user);
+        $request->session()->regenerate();
+        request()->session()->flash('success','Successfully registered');
+        return redirect()->route('home');
     }
     public function create(array $data){
-        return User::create([
+        $user = new User([
             'name'=>$data['name'],
-            'email'=>$data['email'],
+            'email'=>strtolower(trim($data['email'])),
             'password'=>Hash::make($data['password']),
-            'status'=>'active'
-            ]);
+        ]);
+        $user->forceFill(['role'=>'user','status'=>'active'])->save();
+        return $user;
     }
     // Reset password
     public function showResetForm(){

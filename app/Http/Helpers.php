@@ -182,7 +182,17 @@ class Helper
 
     public static function shipping()
     {
-        return Shipping::orderBy('id', 'DESC')->get();
+        return Shipping::where('status', 'active')->orderBy('id', 'DESC')->get();
+    }
+
+    /**
+     * PayPal is offered at checkout only when API credentials are set.
+     */
+    public static function paypalConfigured(): bool
+    {
+        $mode = config('paypal.mode', 'sandbox') === 'live' ? 'live' : 'sandbox';
+
+        return filled(config("paypal.{$mode}.client_id")) && filled(config("paypal.{$mode}.client_secret"));
     }
 }
 

@@ -119,17 +119,10 @@
       </thead>
       <tbody>
       @foreach($order->cart_info as $cart)
-      @php 
-        $product=DB::table('products')->select('title')->where('id',$cart->product_id)->get();
-      @endphp
         <tr>
-          <td><span>
-              @foreach($product as $pro)
-                {{$pro->title}}
-              @endforeach
-            </span></td>
+          <td><span>{{ optional($cart->product)->title ?? 'Product' }}@if($cart->size) (Size: {{ $cart->size }})@endif</span></td>
           <td>x{{$cart->quantity}}</td>
-          <td><span>${{number_format($cart->price,2)}}</span></td>
+          <td><span>${{number_format($cart->amount,2)}}</span></td>
         </tr>
       @endforeach
       </tbody>
@@ -139,20 +132,17 @@
           <th scope="col" class="text-right">Subtotal:</th>
           <th scope="col"> <span>${{number_format($order->sub_total,2)}}</span></th>
         </tr>
-      {{-- @if(!empty($order->coupon))
+      @if(!empty($order->coupon) && $order->coupon > 0)
         <tr>
           <th scope="col" class="empty"></th>
           <th scope="col" class="text-right">Discount:</th>
-          <th scope="col"><span>-{{$order->coupon->discount(Helper::orderPrice($order->id, $order->user->id))}}{{Helper::base_currency()}}</span></th>
+          <th scope="col"><span>-${{number_format($order->coupon,2)}}</span></th>
         </tr>
-      @endif --}}
+      @endif
         <tr>
           <th scope="col" class="empty"></th>
-          @php
-            $shipping_charge=DB::table('shippings')->where('id',$order->shipping_id)->pluck('price');
-          @endphp
           <th scope="col" class="text-right ">Shipping:</th>
-          <th><span>${{number_format($shipping_charge[0],2)}}</span></th>
+          <th><span>${{number_format($order->shipping_charge,2)}}</span></th>
         </tr>
         <tr>
           <th scope="col" class="empty"></th>

@@ -86,6 +86,16 @@
                                                 @endphp
 												<p class="price"><span class="discount">${{number_format($after_discount,2)}}</span><s>${{number_format($product_detail->price,2)}}</s> </p>
 												<p class="description">{!!($product_detail->summary)!!}</p>
+												@php $shopSettings = \App\Models\Settings::current(); @endphp
+												@if($shopSettings && $shopSettings->listenButtonActive() && filled($shopSettings->nepvox_voice_id))
+													<div class="listen-product mt-3">
+														<button type="button" class="btn btn-sm listen-btn" id="listen-btn" data-url="{{ route('product.audio', $product_detail->slug) }}">
+															<i class="fa fa-volume-up"></i> <span>Listen to this product</span>
+														</button>
+														<audio id="listen-audio" controls preload="none" style="display:none; width:100%; margin-top:8px;"></audio>
+														<small class="listen-credit d-block mt-1">Audio by <a href="https://nepvox.com/text-to-speech" target="_blank" rel="sponsored nofollow noopener">Nepvox AI</a></small>
+													</div>
+												@endif
 											</div>
 											<!--/ End Description -->
 											<!-- Color -->
@@ -99,26 +109,28 @@
 												</ul>
 											</div> --}}
 											<!--/ End Color -->
-											<!-- Size -->
-											@if($product_detail->size)
-												<div class="size mt-4">
-													<h4>Size</h4>
-													<ul>
-														@php 
-															$sizes=explode(',',$product_detail->size);
-															// dd($sizes);
-														@endphp
-														@foreach($sizes as $size)
-														<li><a href="#" class="one">{{$size}}</a></li>
-														@endforeach
-													</ul>
-												</div>
-											@endif
-											<!--/ End Size -->
+											<!-- Size: chosen inside the add-to-cart form below -->
 											<!-- Product Buy -->
 											<div class="product-buy">
 												<form action="{{route('single-add-to-cart')}}" method="POST">
-													@csrf 
+													@csrf
+													@php $sizes = $product_detail->sizeOptions(); @endphp
+													@if(count($sizes) > 0)
+														<div class="size mt-4">
+															<h4>Size</h4>
+															<ul class="size-options">
+																@foreach($sizes as $size)
+																<li>
+																	<label class="size-option">
+																		<input type="radio" name="size" value="{{$size}}" required {{ (old('size') === $size || count($sizes) === 1) ? 'checked' : '' }}>
+																		<span>{{$size}}</span>
+																	</label>
+																</li>
+																@endforeach
+															</ul>
+															@error('size')<span class="text-danger">{{$message}}</span>@enderror
+														</div>
+													@endif
 													<div class="quantity">
 														<h6>Quantity :</h6>
 														<!-- Input Order -->
@@ -129,7 +141,7 @@
 																</button>
 															</div>
 															<input type="hidden" name="slug" value="{{$product_detail->slug}}">
-															<input type="text" name="quant[1]" class="input-number"  data-min="1" data-max="1000" value="1" id="quantity">
+															<input type="text" inputmode="numeric" pattern="[0-9]*" name="quant[1]" class="input-number"  data-min="1" data-max="1000" value="1" id="quantity">
 															<div class="button plus">
 																<button type="button" class="btn btn-primary btn-number" data-type="plus" data-field="quant[1]">
 																	<i class="ti-plus"></i>
@@ -480,6 +492,20 @@
 
 @endsection
 @push('styles')
+<style>
+	.product-buy .size{display:block;width:100%;float:none;margin-bottom:15px}
+	.product-buy .quantity{clear:both}
+	.size-options{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+	.size-options li{margin:0}
+	.size-option{cursor:pointer;margin:0}
+	.size-option input{position:absolute;opacity:0}
+	.size-option span{display:inline-block;min-width:44px;padding:6px 12px;border:1px solid #ccc;text-align:center;font-weight:600}
+	.size-option input:checked + span{background:#F7941D;border-color:#F7941D;color:#fff}
+	.size-option input:focus-visible + span{outline:2px solid #333;outline-offset:2px}
+	.listen-btn{background:#333;color:#fff}
+	.listen-btn:hover{background:#F7941D;color:#fff}
+	.listen-credit{color:#888}
+</style>
 	<style>
 		/* Rating */
 		.rating_box {
@@ -529,6 +555,39 @@
 	</style>
 @endpush
 @push('scripts')
+<script>
+(function () {
+	var btn = document.getElementById('listen-btn');
+	if (!btn) return;
+	var audio = document.getElementById('listen-audio');
+	var label = btn.querySelector('span');
+	var original = label.textContent;
+	btn.addEventListener('click', function () {
+		if (audio.src) { audio.style.display = 'block'; audio.play(); return; }
+		btn.disabled = true;
+		label.textContent = 'Preparing audio…';
+		fetch(btn.dataset.url, {
+			method: 'POST',
+			headers: {
+				'Accept': 'application/json',
+				'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+			}
+		}).then(function (r) {
+			return r.json().then(function (data) { return { ok: r.ok, data: data }; });
+		}).then(function (res) {
+			if (!res.ok || !res.data.audio_url) throw new Error(res.data.message || 'Audio is not available right now.');
+			audio.src = res.data.audio_url;
+			audio.style.display = 'block';
+			label.textContent = original;
+			audio.play();
+		}).catch(function (e) {
+			label.textContent = e.message;
+		}).finally(function () {
+			btn.disabled = false;
+		});
+	});
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
 
     {{-- <script>

@@ -39,15 +39,20 @@ class PostCommentController extends Controller
      */
     public function store(Request $request)
     {
-        // return $request->all();
-        $post_info=Post::getPostBySlug($request->slug);
-        // return $post_info;
-        $data=$request->all();
-        $data['user_id']=$request->user()->id;
-        // $data['post_id']=$post_info->id;
-        $data['status']='active';
-        // return $data;
-        $status=PostComment::create($data);
+        $validated = $request->validate([
+            'comment' => 'required|string|max:2000',
+            'parent_id' => 'nullable|integer|exists:post_comments,id',
+        ]);
+        $post_info = Post::where('slug', $request->route('slug') ?? $request->slug)->where('status', 'active')->firstOrFail();
+
+        PostComment::create([
+            'post_id' => $post_info->id,
+            'user_id' => $request->user()->id,
+            'comment' => $validated['comment'],
+            'parent_id' => $validated['parent_id'] ?? null,
+            'status' => 'active',
+        ]);
+
         $user=User::where('role','admin')->get();
         $details=[
             'title'=>"New Comment created",
@@ -55,12 +60,8 @@ class PostCommentController extends Controller
             'fas'=>'fas fa-comment'
         ];
         Notification::send($user, new StatusNotification($details));
-        if($status){
-            request()->session()->flash('success','Thank you for your comment');
-        }
-        else{
-            request()->session()->flash('error','Something went wrong! Please try again!!');
-        }
+        request()->session()->flash('success','Thank you for your comment');
+
         return redirect()->back();
     }
 
@@ -102,48 +103,14 @@ class PostCommentController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $comment=PostComment::find($id);
-        if($comment){
-            $data=$request->all();
-            // return $data;
-            $status=$comment->fill($data)->update();
-            if($status){
-                request()->session()->flash('success','Comment successfully updated');
-            }
-            else{
-                request()->session()->flash('error','Something went wrong! Please try again!!');
-            }
-            return redirect()->route('comment.index');
-        }
-        else{
-            request()->session()->flash('error','Comment not found');
-            return redirect()->back();
-        }
+        $comment = PostComment::findOrFail($id);
+        $validated = $request->validate([
+            'comment' => 'required|string|max:2000',
+            'status' => 'required|in:active,inactive',
+        ]);
+        $comment->fill($validated)->save();
+        request()->session()->flash('success','Comment successfully updated');
 
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        $comment=PostComment::find($id);
-        if($comment){
-            $status=$comment->delete();
-            if($status){
-                request()->session()->flash('success','Post Comment successfully deleted');
-            }
-            else{
-                request()->session()->flash('error','Error occurred please try again');
-            }
-            return back();
-        }
-        else{
-            request()->session()->flash('error','Post Comment not found');
-            return redirect()->back();
-        }
+        return redirect()->route('comment.index');
     }
 }

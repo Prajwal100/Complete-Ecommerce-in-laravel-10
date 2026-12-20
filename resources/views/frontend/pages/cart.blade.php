@@ -47,6 +47,7 @@
 											<td class="image" data-title="No"><img src="{{$photo[0]}}" alt="{{$photo[0]}}"></td>
 											<td class="product-des" data-title="Description">
 												<p class="product-name"><a href="{{route('product-detail',$cart->product['slug'])}}" target="_blank">{{$cart->product['title']}}</a></p>
+												@if($cart->size)<p class="product-size">Size: <strong>{{$cart->size}}</strong></p>@endif
 												<p class="product-des">{!!($cart['summary']) !!}</p>
 											</td>
 											<td class="price" data-title="Price"><span>${{number_format($cart['price'],2)}}</span></td>
@@ -57,8 +58,8 @@
 															<i class="ti-minus"></i>
 														</button>
 													</div>
-													<input type="text" name="quant[{{$key}}]" class="input-number"  data-min="1" data-max="100" value="{{$cart->quantity}}">
-													<input type="hidden" name="qty_id[]" value="{{$cart->id}}">
+													<input type="text" inputmode="numeric" pattern="[0-9]*" name="quant[{{$key}}]" class="input-number"  data-min="1" data-max="100" value="{{$cart->quantity}}">
+													<input type="hidden" name="qty_id[{{$key}}]" value="{{$cart->id}}">
 													<div class="button plus">
 														<button type="button" class="btn btn-primary btn-number" data-type="plus" data-field="quant[{{$key}}]">
 															<i class="ti-plus"></i>
@@ -69,7 +70,7 @@
 											</td>
 											<td class="total-amount cart_single_price" data-title="Total"><span class="money">${{$cart['amount']}}</span></td>
 
-											<td class="action" data-title="Remove"><a href="{{route('cart-delete',$cart->id)}}"><i class="ti-trash remove-icon"></i></a></td>
+											<td class="action" data-title="Remove"><a href="{{route('cart-delete',$cart->id)}}" data-method="delete"><i class="ti-trash remove-icon"></i></a></td>
 										</tr>
 									@endforeach
 									<track>

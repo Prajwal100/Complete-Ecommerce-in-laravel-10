@@ -36,6 +36,20 @@
           </div>
           
         <div class="form-group">
+          <label for="expires_at" class="col-form-label">Expires on <small class="text-muted">(optional)</small></label>
+          <input id="expires_at" type="date" name="expires_at" value="{{old('expires_at', optional($coupon->expires_at)->format('Y-m-d'))}}" class="form-control">
+          @error('expires_at')
+          <span class="text-danger">{{$message}}</span>
+          @enderror
+        </div>
+        <div class="form-group">
+          <label for="max_uses" class="col-form-label">Maximum uses <small class="text-muted">(optional, empty = unlimited)</small></label>
+          <input id="max_uses" type="number" min="1" step="1" name="max_uses" value="{{old('max_uses', $coupon->max_uses)}}" class="form-control">
+          @error('max_uses')
+          <span class="text-danger">{{$message}}</span>
+          @enderror
+        </div>
+        <div class="form-group">
           <label for="status" class="col-form-label">Status <span class="text-danger">*</span></label>
           <select name="status" class="form-control">
             <option value="active" {{(($coupon->status=='active') ? 'selected' : '')}}>Active</option>

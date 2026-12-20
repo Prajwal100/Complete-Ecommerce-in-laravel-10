@@ -8,6 +8,26 @@ class Product extends Model
 {
     protected $fillable=['title','slug','summary','description','cat_id','child_cat_id','price','brand_id','discount','status','photo','size','stock','is_featured','condition'];
 
+    /**
+     * Price after the product's percentage discount, rounded to cents.
+     * This is the only price used for carts, orders and PayPal.
+     */
+    public function finalPrice(): float
+    {
+        $price = (float) $this->price;
+        $discount = min(max((float) $this->discount, 0), 100);
+
+        return round($price - ($price * $discount / 100), 2);
+    }
+
+    /**
+     * The sizes this product is sold in (e.g. "S,M,XL" => ['S','M','XL']).
+     */
+    public function sizeOptions(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $this->size)), 'strlen'));
+    }
+
     public function cat_info(){
         return $this->hasOne('App\Models\Category','id','cat_id');
     }

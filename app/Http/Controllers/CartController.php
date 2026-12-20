@@ -1,253 +1,171 @@
 <?php
 
 namespace App\Http\Controllers;
-use Auth;
+
 use Illuminate\Http\Request;
 use App\Models\Product;
 use App\Models\Wishlist;
 use App\Models\Cart;
-use Illuminate\Support\Str;
-use Helper;
+use App\Support\CartTotals;
+
+/**
+ * The signed-in customer's cart. Rows are always looked up through the
+ * current user, quantities are whole numbers, and prices come from the
+ * products table, never from the request.
+ */
 class CartController extends Controller
 {
-    protected $product=null;
-    public function __construct(Product $product){
-        $this->product=$product;
-    }
-
     public function addToCart(Request $request){
-        // dd($request->all());
-        if (empty($request->slug)) {
-            request()->session()->flash('error','Invalid Products');
-            return back();
-        }        
-        $product = Product::where('slug', $request->slug)->first();
-        // return $product;
+        $product = Product::where('slug', $request->slug)->where('status', 'active')->first();
         if (empty($product)) {
             request()->session()->flash('error','Invalid Products');
             return back();
         }
 
-        $already_cart = Cart::where('user_id', auth()->user()->id)->where('order_id',null)->where('product_id', $product->id)->first();
-        // return $already_cart;
-        if($already_cart) {
-            // dd($already_cart);
-            $already_cart->quantity = $already_cart->quantity + 1;
-            $already_cart->amount = $product->price+ $already_cart->amount;
-            // return $already_cart->quantity;
-            if ($already_cart->product->stock < $already_cart->quantity || $already_cart->product->stock <= 0) return back()->with('error','Stock not sufficient!.');
-            $already_cart->save();
-            
-        }else{
-            
-            $cart = new Cart;
-            $cart->user_id = auth()->user()->id;
-            $cart->product_id = $product->id;
-            $cart->price = ($product->price-($product->price*$product->discount)/100);
-            $cart->quantity = 1;
-            $cart->amount=$cart->price*$cart->quantity;
-            if ($cart->product->stock < $cart->quantity || $cart->product->stock <= 0) return back()->with('error','Stock not sufficient!.');
-            $cart->save();
-            $wishlist=Wishlist::where('user_id',auth()->user()->id)->where('cart_id',null)->update(['cart_id'=>$cart->id]);
+        // Products sold in sizes must be added from the product page, where a size is picked.
+        if (count($product->sizeOptions()) > 1) {
+            return redirect()->route('product-detail', $product->slug)->with('error', 'Please choose a size first.');
         }
-        request()->session()->flash('success','Product successfully added to cart');
-        return back();       
-    }  
+        $size = $product->sizeOptions()[0] ?? null;
+
+        return $this->putInCart($product, 1, $size);
+    }
 
     public function singleAddToCart(Request $request){
         $request->validate([
-            'slug'      =>  'required',
-            'quant'      =>  'required',
+            'slug'      =>  'required|string',
+            'quant'     =>  'required|array',
+            'quant.1'   =>  'required|integer|min:1|max:1000',
+            'size'      =>  'nullable|string|max:20',
         ]);
-        // dd($request->quant[1]);
 
-
-        $product = Product::where('slug', $request->slug)->first();
-        if($product->stock <$request->quant[1]){
-            return back()->with('error','Out of stock, You can add other products.');
-        }
-        if ( ($request->quant[1] < 1) || empty($product) ) {
+        $product = Product::where('slug', $request->slug)->where('status', 'active')->first();
+        if (empty($product)) {
             request()->session()->flash('error','Invalid Products');
             return back();
-        }    
-
-        $already_cart = Cart::where('user_id', auth()->user()->id)->where('order_id',null)->where('product_id', $product->id)->first();
-
-        // return $already_cart;
-
-        if($already_cart) {
-            $already_cart->quantity = $already_cart->quantity + $request->quant[1];
-            // $already_cart->price = ($product->price * $request->quant[1]) + $already_cart->price ;
-            $already_cart->amount = ($product->price * $request->quant[1])+ $already_cart->amount;
-
-            if ($already_cart->product->stock < $already_cart->quantity || $already_cart->product->stock <= 0) return back()->with('error','Stock not sufficient!.');
-
-            $already_cart->save();
-            
-        }else{
-            
-            $cart = new Cart;
-            $cart->user_id = auth()->user()->id;
-            $cart->product_id = $product->id;
-            $cart->price = ($product->price-($product->price*$product->discount)/100);
-            $cart->quantity = $request->quant[1];
-            $cart->amount=($product->price * $request->quant[1]);
-            if ($cart->product->stock < $cart->quantity || $cart->product->stock <= 0) return back()->with('error','Stock not sufficient!.');
-            // return $cart;
-            $cart->save();
         }
-        request()->session()->flash('success','Product successfully added to cart.');
-        return back();       
-    } 
-    
-    public function cartDelete(Request $request){
-        $cart = Cart::find($request->id);
-        if ($cart) {
-            $cart->delete();
-            request()->session()->flash('success','Cart successfully removed');
-            return back();  
-        }
-        request()->session()->flash('error','Error please try again');
-        return back();       
-    }     
 
-    public function cartUpdate(Request $request){
-        // dd($request->all());
-        if($request->quant){
-            $error = array();
-            $success = '';
-            // return $request->quant;
-            foreach ($request->quant as $k=>$quant) {
-                // return $k;
-                $id = $request->qty_id[$k];
-                // return $id;
-                $cart = Cart::find($id);
-                // return $cart;
-                if($quant > 0 && $cart) {
-                    // return $quant;
-
-                    if($cart->product->stock < $quant){
-                        request()->session()->flash('error','Out of stock');
-                        return back();
-                    }
-                    $cart->quantity = ($cart->product->stock > $quant) ? $quant  : $cart->product->stock;
-                    // return $cart;
-                    
-                    if ($cart->product->stock <=0) continue;
-                    $after_price=($cart->product->price-($cart->product->price*$cart->product->discount)/100);
-                    $cart->amount = $after_price * $quant;
-                    // return $cart->price;
-                    $cart->save();
-                    $success = 'Cart successfully updated!';
-                }else{
-                    $error[] = 'Cart Invalid!';
-                }
+        $sizes = $product->sizeOptions();
+        $size = $request->input('size');
+        if (count($sizes) > 0) {
+            if (count($sizes) === 1 && ! $size) {
+                $size = $sizes[0];
             }
-            return back()->with($error)->with('success', $success);
-        }else{
-            return back()->with('Cart Invalid!');
-        }    
+            if (! in_array($size, $sizes, true)) {
+                return back()->with('error', 'Please choose a size.')->withInput();
+            }
+        } else {
+            $size = null;
+        }
+
+        return $this->putInCart($product, (int) $request->input('quant.1'), $size);
     }
 
-    // public function addToCart(Request $request){
-    //     // return $request->all();
-    //     if(Auth::check()){
-    //         $qty=$request->quantity;
-    //         $this->product=$this->product->find($request->pro_id);
-    //         if($this->product->stock < $qty){
-    //             return response(['status'=>false,'msg'=>'Out of stock','data'=>null]);
-    //         }
-    //         if(!$this->product){
-    //             return response(['status'=>false,'msg'=>'Product not found','data'=>null]);
-    //         }
-    //         // $session_id=session('cart')['session_id'];
-    //         // if(empty($session_id)){
-    //         //     $session_id=Str::random(30);
-    //         //     // dd($session_id);
-    //         //     session()->put('session_id',$session_id);
-    //         // }
-    //         $current_item=array(
-    //             'user_id'=>auth()->user()->id,
-    //             'id'=>$this->product->id,
-    //             // 'session_id'=>$session_id,
-    //             'title'=>$this->product->title,
-    //             'summary'=>$this->product->summary,
-    //             'link'=>route('product-detail',$this->product->slug),
-    //             'price'=>$this->product->price,
-    //             'photo'=>$this->product->photo,
-    //         );
-            
-    //         $price=$this->product->price;
-    //         if($this->product->discount){
-    //             $price=($price-($price*$this->product->discount)/100);
-    //         }
-    //         $current_item['price']=$price;
+    private function putInCart(Product $product, int $quantity, ?string $size)
+    {
+        $userId = auth()->id();
 
-    //         $cart=session('cart') ? session('cart') : null;
+        $cart = Cart::where('user_id', $userId)
+            ->whereNull('order_id')
+            ->where('product_id', $product->id)
+            ->where(function ($q) use ($size) {
+                $size === null ? $q->whereNull('size') : $q->where('size', $size);
+            })
+            ->first();
 
-    //         if($cart){
-    //             // if anyone alreay order products
-    //             $index=null;
-    //             foreach($cart as $key=>$value){
-    //                 if($value['id']==$this->product->id){
-    //                     $index=$key;
-    //                 break;
-    //                 }
-    //             }
-    //             if($index!==null){
-    //                 $cart[$index]['quantity']=$qty;
-    //                 $cart[$index]['amount']=ceil($qty*$price);
-    //                 if($cart[$index]['quantity']<=0){
-    //                     unset($cart[$index]);
-    //                 }
-    //             }
-    //             else{
-    //                 $current_item['quantity']=$qty;
-    //                 $current_item['amount']=ceil($qty*$price);
-    //                 $cart[]=$current_item;
-    //             }
-    //         }
-    //         else{
-    //             $current_item['quantity']=$qty;
-    //             $current_item['amount']=ceil($qty*$price);
-    //             $cart[]=$current_item;
-    //         }
+        $newQuantity = ($cart ? (int) $cart->quantity : 0) + $quantity;
+        if ($product->stock <= 0 || $product->stock < $newQuantity) {
+            return back()->with('error','Stock not sufficient!.');
+        }
 
-    //         session()->put('cart',$cart);
-    //         return response(['status'=>true,'msg'=>'Cart successfully updated','data'=>$cart]);
-    //     }
-    //     else{
-    //         return response(['status'=>false,'msg'=>'You need to login first','data'=>null]);
-    //     }
-    // }
+        $isNew = ! $cart;
+        $cart = $cart ?: new Cart(['user_id' => $userId, 'product_id' => $product->id, 'size' => $size]);
+        $cart->quantity = $newQuantity;
+        $cart->price = $product->finalPrice();
+        $cart->amount = round($cart->price * $newQuantity, 2);
+        $cart->save();
 
-    // public function removeCart(Request $request){
-    //     $index=$request->index;
-    //     // return $index;
-    //     $cart=session('cart');
-    //     unset($cart[$index]);
-    //     session()->put('cart',$cart);
-    //     return redirect()->back()->with('success','Successfully remove item');
-    // }
+        if ($isNew) {
+            Wishlist::where('user_id', $userId)->whereNull('cart_id')->where('product_id', $product->id)->update(['cart_id' => $cart->id]);
+        }
+
+        request()->session()->flash('success','Product successfully added to cart');
+        return back();
+    }
+
+    public function cartDelete(Request $request){
+        $cart = Cart::where('user_id', auth()->id())->whereNull('order_id')->find($request->id);
+        if ($cart) {
+            $cart->delete();
+            $this->refreshCoupon();
+            request()->session()->flash('success','Cart successfully removed');
+            return back();
+        }
+        request()->session()->flash('error','Error please try again');
+        return back();
+    }
+
+    public function cartUpdate(Request $request){
+        $request->validate([
+            'quant' => 'required|array',
+            'quant.*' => 'required|integer|min:1|max:1000',
+            'qty_id' => 'required|array',
+            'qty_id.*' => 'required|integer',
+        ]);
+
+        foreach ($request->quant as $k => $quant) {
+            $id = $request->qty_id[$k] ?? null;
+            $cart = Cart::with('product')->where('user_id', auth()->id())->whereNull('order_id')->find($id);
+            if (! $cart || ! $cart->product) {
+                return back()->with('error', 'Cart Invalid!');
+            }
+            if ($cart->product->stock < (int) $quant) {
+                return back()->with('error', 'Out of stock');
+            }
+            $cart->quantity = (int) $quant;
+            $cart->price = $cart->product->finalPrice();
+            $cart->amount = round($cart->price * $cart->quantity, 2);
+            $cart->save();
+        }
+
+        $this->refreshCoupon();
+
+        return back()->with('success', 'Cart successfully updated!');
+    }
 
     public function checkout(Request $request)
     {
         $user = auth()->user();
-        
+
         // Get user's last order for address pre-filling
-        $lastOrder = null;
-        if ($user) {
-            $lastOrder = \App\Models\Order::where('user_id', $user->id)
-                ->where('payment_status', 'paid')
-                ->orderBy('created_at', 'DESC')
-                ->first();
-        }
-        
-        // Split user name into first and last name
-        $nameParts = $user ? explode(' ', $user->name, 2) : ['', ''];
+        $lastOrder = \App\Models\Order::where('user_id', $user->id)
+            ->where('payment_status', 'paid')
+            ->orderBy('created_at', 'DESC')
+            ->first();
+
+        $nameParts = explode(' ', $user->name, 2);
         $firstName = $nameParts[0] ?? '';
         $lastName = $nameParts[1] ?? '';
-        
-        return view('frontend.pages.checkout', compact('user', 'lastOrder', 'firstName', 'lastName'));
+
+        $totals = CartTotals::forUser($user->id);
+        $totals->syncCartRows();
+
+        return view('frontend.pages.checkout', compact('user', 'lastOrder', 'firstName', 'lastName', 'totals'));
+    }
+
+    /**
+     * Keep the discount shown from the session in step with the cart.
+     */
+    private function refreshCoupon(): void
+    {
+        if (! session('coupon.id')) {
+            return;
+        }
+        $totals = CartTotals::forUser(auth()->id());
+        if (! $totals->coupon || $totals->subTotal <= 0) {
+            session()->forget('coupon');
+            return;
+        }
+        session()->put('coupon.value', $totals->discount);
     }
 }

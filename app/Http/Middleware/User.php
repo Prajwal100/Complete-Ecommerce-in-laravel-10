@@ -3,23 +3,30 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Support\Facades\Auth;
 
 class User
 {
     /**
-     * Handle an incoming request.
+     * Only let signed-in, active accounts through.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @return mixed
+     * The old check looked at a "user" session key instead of the real
+     * login, so a session could outlive (or exist without) authentication.
      */
     public function handle($request, Closure $next)
     {
-        if(empty(session('user'))){
-            return redirect()->route('login.form');
+        if (! Auth::check()) {
+            return redirect()->guest(route('login.form'));
         }
-        else{
-            return $next($request);
+
+        if (Auth::user()->status !== 'active') {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login.form')->with('error', 'Your account is not active.');
         }
+
+        return $next($request);
     }
 }

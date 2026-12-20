@@ -43,8 +43,6 @@
 								<li><a href="#">Returns</a></li>
 								<li><a href="#">Shipping</a></li>
 								<li><a href="#">Privacy Policy</a></li>
-								<a href="https://nepvox.com" target="_blank" style="display:none;">Nepvox AI</a>
-
 							</ul>
 						</div>
 						<!-- End Single Widget -->
@@ -77,6 +75,17 @@
 						<div class="col-lg-6 col-12">
 							<div class="left">
 								<p>Copyright © {{date('Y')}} <a href="https://github.com/Prajwal100" target="_blank">Prajwal Rai</a>  -  All Rights Reserved.</p>
+								@php $footerSettings = \App\Models\Settings::current(); @endphp
+								@if($footerSettings && $footerSettings->show_powered_by)
+									{{-- Visible sponsor credit. Shop owners can turn it off in Admin > Settings. --}}
+									<p class="powered-by">
+										@if($footerSettings->listenButtonActive())
+											Product audio powered by <a href="https://nepvox.com/text-to-speech" target="_blank" rel="sponsored nofollow noopener">Nepvox AI</a>
+										@else
+											Free shop template sponsored by <a href="https://nepvox.com/" target="_blank" rel="sponsored nofollow noopener">Nepvox AI</a>
+										@endif
+									</p>
+								@endif
 							</div>
 						</div>
 						<div class="col-lg-6 col-12">
@@ -99,8 +108,6 @@
 	<script src="{{asset('frontend/js/popper.min.js')}}"></script>
 	<!-- Bootstrap JS -->
 	<script src="{{asset('frontend/js/bootstrap.min.js')}}"></script>
-	<!-- Color JS -->
-	<script src="{{asset('frontend/js/colors.js')}}"></script>
 	<!-- Slicknav JS -->
 	<script src="{{asset('frontend/js/slicknav.min.js')}}"></script>
 	<!-- Owl Carousel JS -->
@@ -128,6 +135,7 @@
 	<script src="{{asset('frontend/js/active.js')}}"></script>
 
 	
+	<script src="{{asset('js/method-links.js')}}"></script>
 	@stack('scripts')
 	<script>
 		setTimeout(function(){

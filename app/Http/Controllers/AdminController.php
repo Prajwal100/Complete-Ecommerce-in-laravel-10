@@ -40,33 +40,19 @@ class AdminController extends Controller
         return view('backend.users.profile')->with('profile', $profile);
     }
 
-    public function profileUpdate(Request $request, $id)
+    public function profileUpdate(Request $request)
     {
+        $user = $request->user();
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email,' . $id,
+            'email' => 'required|email|max:255|unique:users,email,' . $user->id,
             'photo' => 'nullable|string|max:500'
         ]);
-        
-        try {
-            $user = User::findOrFail($id);
-            
-            // Ensure user can only update their own profile unless admin
-            if (Auth::id() != $id && Auth::user()->role != 'admin') {
-                return redirect()->back()->with('error', 'Unauthorized action');
-            }
-            
-            // Don't update role from profile page - role should be managed through user management
-            $user->update($validated);
-            
-            return redirect()->back()
-                ->with('success', 'Successfully updated your profile');
-                
-        } catch (\Exception $e) {
-            \Log::error('Profile update failed: ' . $e->getMessage());
-            return redirect()->back()
-                ->with('error', 'Please try again!');
-        }
+
+        $user->update($validated);
+
+        return redirect()->back()
+            ->with('success', 'Successfully updated your profile');
     }
 
     public function settings()
@@ -85,7 +71,26 @@ class AdminController extends Controller
             'address' => 'required|string|max:500',
             'email' => 'required|email|max:255',
             'phone' => 'required|string|max:20',
+            'show_powered_by' => 'nullable|boolean',
+            'listen_button_enabled' => 'nullable|boolean',
+            'nepvox_api_key' => 'nullable|string|max:500',
+            'nepvox_voice_id' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z]{2,3}(-[A-Za-z0-9]+)+$/'],
+        ], [
+            'nepvox_voice_id.regex' => 'Use the voice ShortName exactly as listed, for example en-US-AndrewNeural.',
         ]);
+
+        $validated['show_powered_by'] = $request->boolean('show_powered_by');
+        $validated['listen_button_enabled'] = $request->boolean('listen_button_enabled');
+        // An empty key field keeps the saved key; it is only replaced or removed on purpose.
+        if (blank($validated['nepvox_api_key'] ?? null)) {
+            unset($validated['nepvox_api_key']);
+        }
+        if ($request->boolean('remove_nepvox_api_key')) {
+            $validated['nepvox_api_key'] = null;
+        }
+        if (! empty($validated['listen_button_enabled']) && blank($validated['nepvox_voice_id'] ?? null)) {
+            return back()->withInput()->withErrors(['nepvox_voice_id' => 'Choose a voice to use the Listen button.']);
+        }
         
         try {
             $settings = Settings::first();

@@ -29,7 +29,7 @@
             <td>{{$order->first_name}} {{$order->last_name}}</td>
             <td>{{$order->email}}</td>
             <td>{{$order->quantity}}</td>
-            <td>${{$order->shipping->price}}</td>
+            <td>${{number_format($order->shipping_charge,2)}}</td>
             <td>${{number_format($order->total_amount,2)}}</td>
             <td>
                 @if($order->status=='new')
@@ -80,7 +80,7 @@
                     </tr>
                     <tr>
                         <td>Shipping Charge</td>
-                        <td> : $ {{$order->shipping->price}}</td>
+                        <td> : $ {{number_format($order->shipping_charge,2)}}</td>
                     </tr>
                     <tr>
                       <td>Coupon</td>
@@ -135,6 +135,26 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section class="order-items mt-4">
+      <h4 class="text-center pb-2">ORDER ITEMS</h4>
+      <table class="table table-bordered">
+        <thead>
+          <tr><th>Product</th><th>Size</th><th>Unit price</th><th>Quantity</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+          @foreach($order->cart_info as $item)
+          <tr>
+            <td>{{ optional($item->product)->title ?? 'Deleted product' }}</td>
+            <td>{{ $item->size ?? '-' }}</td>
+            <td>${{ number_format($item->price,2) }}</td>
+            <td>{{ $item->quantity }}</td>
+            <td>${{ number_format($item->amount,2) }}</td>
+          </tr>
+          @endforeach
+        </tbody>
+      </table>
     </section>
     @endif
 

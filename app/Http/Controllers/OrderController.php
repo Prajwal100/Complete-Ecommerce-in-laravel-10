@@ -7,6 +7,9 @@ use App\Models\Cart;
 use App\Models\Order;
 use App\Models\Shipping;
 use App\Models\User;
+use App\Models\Coupon;
+use App\Support\CartTotals;
+use Illuminate\Support\Facades\DB;
 use PDF;
 use Notification;
 use Helper;
@@ -44,109 +47,123 @@ class OrderController extends Controller
      */
     public function store(Request $request)
     {
+        $paymentMethods = Helper::paypalConfigured() ? 'cod,paypal' : 'cod';
         $validated = $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'address1' => 'required|string|max:500',
             'address2' => 'nullable|string|max:500',
             'country' => 'required|string|max:100',
-            'coupon' => 'nullable|numeric',
-            'phone' => 'required|numeric|digits_between:10,15',
+            // digits with optional +, spaces, dashes, dots and brackets (issue #103)
+            'phone' => ['required', 'string', 'max:25', 'regex:/^\+?[0-9][0-9\s\-().]{5,22}[0-9]$/'],
             'post_code' => 'nullable|string|max:20',
             'email' => 'required|email|max:255',
-            'shipping' => 'nullable|exists:shippings,id',
-            'payment_method' => 'required|in:cod,paypal'
+            'shipping' => 'nullable|integer|exists:shippings,id',
+            'payment_method' => 'required|in:'.$paymentMethods,
+        ], [
+            'phone.regex' => 'Please enter a valid phone number (digits, spaces, + and - are allowed).',
+            'payment_method.required' => 'Please choose a payment method.',
         ]);
 
-        $cartItems = Cart::where('user_id', auth()->user()->id)
-            ->where('order_id', null)
-            ->get();
-            
-        if ($cartItems->isEmpty()) {
+        $user = $request->user();
+        $totals = CartTotals::forUser($user->id, $validated['shipping'] ?? null);
+
+        if ($totals->items->isEmpty()) {
             return back()->with('error', 'Cart is Empty!');
         }
+        foreach ($totals->items as $item) {
+            if (! $item->product || $item->product->status !== 'active' || $item->product->stock < $item->quantity) {
+                $title = $item->product->title ?? 'A product';
+                return back()->with('error', "{$title} is no longer available in that quantity. Please update your cart.")->withInput();
+            }
+        }
+        if (session('coupon.id') && ! $totals->coupon) {
+            session()->forget('coupon');
+            return back()->with('error', 'Your coupon is no longer valid. Please review your total and try again.')->withInput();
+        }
+
         try {
-            $order = new Order();
-            $order->order_number = 'ORD-' . strtoupper(Str::random(10));
-            $order->user_id = auth()->user()->id;
-            $order->first_name = $validated['first_name'];
-            $order->last_name = $validated['last_name'];
-            $order->email = $validated['email'];
-            $order->phone = $validated['phone'];
-            $order->country = $validated['country'];
-            $order->address1 = $validated['address1'];
-            $order->address2 = $validated['address2'] ?? null;
-            $order->post_code = $validated['post_code'] ?? null;
-            $order->sub_total = Helper::totalCartPrice();
-            $order->quantity = Helper::cartCount();
-            $order->status = 'new';
-            $order->payment_method = $validated['payment_method'];
-            
-            // Calculate shipping
-            $shippingPrice = 0;
-            if ($request->filled('shipping')) {
-                $shipping = Shipping::find($request->input('shipping'));
-                if ($shipping) {
-                    $order->shipping_id = $shipping->id;
-                    $shippingPrice = (float)$shipping->price;
+            $order = DB::transaction(function () use ($validated, $user, $totals) {
+                $totals->syncCartRows();
+
+                $order = new Order();
+                $order->order_number = 'ORD-' . strtoupper(Str::random(10));
+                $order->user_id = $user->id;
+                $order->first_name = $validated['first_name'];
+                $order->last_name = $validated['last_name'];
+                $order->email = $validated['email'];
+                $order->phone = $validated['phone'];
+                $order->country = $validated['country'];
+                $order->address1 = $validated['address1'];
+                $order->address2 = $validated['address2'] ?? null;
+                $order->post_code = $validated['post_code'] ?? null;
+                $order->sub_total = $totals->subTotal;
+                $order->quantity = $totals->quantity;
+                $order->shipping_id = $totals->shippingMethod?->id;
+                $order->shipping_charge = $totals->shipping;
+                $order->coupon = $totals->discount ?: null;
+                $order->coupon_id = $totals->coupon?->id;
+                $order->total_amount = $totals->total;
+                $order->status = 'new';
+                $order->payment_method = $validated['payment_method'];
+                // PayPal orders stay unpaid until the payment is verified and captured
+                $order->payment_status = 'unpaid';
+                $order->save();
+
+                if ($validated['payment_method'] === 'cod') {
+                    self::attachCartToOrder($order, $totals);
                 }
-            }
-            
-            // Calculate coupon discount
-            $couponDiscount = 0;
-            if (session('coupon')) {
-                $couponDiscount = (float)session('coupon')['value'];
-                $order->coupon = $couponDiscount;
-            }
-            
-            // Calculate total
-            $order->total_amount = $order->sub_total + $shippingPrice - $couponDiscount;
-            
-            // Set payment status - PayPal orders remain unpaid until payment is confirmed
-            $order->payment_status = 'unpaid';
-            
-            $order->save();
-            
-            // For COD: Link cart items and clear session immediately
-            // For PayPal: Don't link cart items yet - wait for payment confirmation
-            if ($validated['payment_method'] == 'cod') {
-                // Update cart items with order_id for COD
-                Cart::where('user_id', auth()->user()->id)
-                    ->where('order_id', null)
-                    ->update(['order_id' => $order->id]);
-                
-                // Clear session data for COD
-                session()->forget('cart');
-                session()->forget('coupon');
-                
-                // Send notification to admin
-                $admin = User::where('role', 'admin')->first();
-                if ($admin) {
-                    $details = [
-                        'title' => 'New order created',
-                        'actionURL' => route('order.show', $order->id),
-                        'fas' => 'fa-file-alt'
-                    ];
-                    Notification::send($admin, new StatusNotification($details));
-                }
-                
-                return redirect()->route('home')
-                    ->with('success', 'Your product successfully placed in order');
-            }
-            
-            // For PayPal: Store order ID in session, but don't link cart items yet
-            // Cart items will be linked only after successful payment
-            if ($validated['payment_method'] == 'paypal') {
-                // Don't send notification yet - wait for payment confirmation
-                return redirect()->route('payment')->with(['id' => $order->id]);
-            }
-                
-        } catch (\Exception $e) {
+
+                return $order;
+            });
+        } catch (\Throwable $e) {
             \Log::error('Order creation failed: ' . $e->getMessage());
             return back()
                 ->with('error', 'Something went wrong. Please try again.')
                 ->withInput();
         }
+
+        if ($order->payment_method === 'cod') {
+            session()->forget('cart');
+            session()->forget('coupon');
+            self::notifyAdmin($order);
+
+            return redirect()->route('home')
+                ->with('success', 'Your product successfully placed in order');
+        }
+
+        // PayPal: cart rows are linked only after the payment is captured.
+        session()->put('paypal_order_id', $order->id);
+        return redirect()->route('payment');
+    }
+
+    /**
+     * Move the open cart rows into the order and count the coupon use.
+     * Call inside a transaction.
+     */
+    public static function attachCartToOrder(Order $order, CartTotals $totals): void
+    {
+        Cart::whereIn('id', $totals->items->pluck('id'))
+            ->where('user_id', $order->user_id)
+            ->whereNull('order_id')
+            ->update(['order_id' => $order->id]);
+
+        if ($order->coupon_id) {
+            Coupon::whereKey($order->coupon_id)->increment('times_used');
+        }
+    }
+
+    public static function notifyAdmin(Order $order): void
+    {
+        $admins = User::where('role', 'admin')->get();
+        if ($admins->isEmpty()) {
+            return;
+        }
+        Notification::send($admins, new StatusNotification([
+            'title' => 'New order created',
+            'actionURL' => route('order.show', $order->id),
+            'fas' => 'fa-file-alt',
+        ]));
     }
 
     /**
@@ -248,7 +265,7 @@ class OrderController extends Controller
             'order_number' => 'required|string|max:255'
         ]);
         
-        $order = Order::where('user_id', auth()->user()->id)
+        $order = Order::where('user_id', auth()->id())
             ->where('order_number', $validated['order_number'])
             ->first();
             
@@ -269,12 +286,14 @@ class OrderController extends Controller
         return redirect()->route('home')->with($type, $message);
     }
 
-    // PDF generate
+    // PDF invoice: the customer who placed the order, or an admin
     public function pdf(Request $request){
-        $order=Order::getAllOrder($request->id);
-        // return $order;
-        $file_name=$order->order_number.'-'.$order->first_name.'.pdf';
-        // return $file_name;
+        $order = Order::with('cart_info.product')->findOrFail($request->id);
+        $user = $request->user();
+        if (! $user->isAdmin() && ! $order->belongsToUser($user)) {
+            abort(404);
+        }
+        $file_name = Str::slug($order->order_number.'-'.$order->first_name).'.pdf';
         $pdf=PDF::loadview('backend.order.pdf',compact('order'));
         return $pdf->download($file_name);
     }

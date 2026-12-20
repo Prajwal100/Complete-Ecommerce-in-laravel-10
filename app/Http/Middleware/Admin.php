@@ -7,20 +7,26 @@ use Closure;
 class Admin
 {
     /**
-     * Handle an incoming request.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @return mixed
+     * Only let admins through.
      */
     public function handle($request, Closure $next)
     {
-        if($request->user()->role=='admin'){
+        $user = $request->user();
+
+        if ($user && $user->role === 'admin' && $user->status === 'active') {
             return $next($request);
         }
-        else{
-            request()->session()->flash('error','You do not have any permission to access this page');
-            return redirect()->route($request->user()->role);
+
+        if ($request->expectsJson()) {
+            abort(403);
         }
+
+        if (! $user) {
+            return redirect()->guest(route('login.form'));
+        }
+
+        $request->session()->flash('error', 'You do not have any permission to access this page');
+
+        return redirect()->route('user');
     }
 }
