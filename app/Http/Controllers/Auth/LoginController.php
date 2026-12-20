@@ -47,6 +47,15 @@ class LoginController extends Controller
         $this->middleware('guest')->except('logout');
     }
 
+    /**
+     * Laravel's built-in /login page (where the "auth" middleware sends guests)
+     * forwards to the shop's own sign-in page; the intended URL is kept.
+     */
+    public function showLoginForm()
+    {
+        return redirect()->route('login.form');
+    }
+
     /** Social sign-in providers that are configured in config/services.php. */
     private const PROVIDERS = ['google', 'facebook', 'github'];
 

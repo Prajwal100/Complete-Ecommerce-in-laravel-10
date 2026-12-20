@@ -18,12 +18,13 @@ A free, open-source shop built with Laravel: storefront, cart, coupons, PayPal a
 - PHP 8.3 or newer, with the `exif`, `gd`, `mbstring`, `pdo_mysql` and `fileinfo` extensions
 - Composer 2
 - MySQL 8 / MariaDB 10.6 or newer
-- Node.js is only needed if you want to rebuild the CSS and JS in `public/`
+- Node.js 20.19+ only if you change the storefront's look (the built CSS and JS are already in `public/build`)
 
 ## Features
 
 **Storefront**
-- Responsive design, product search, categories, brands and pagination
+- Clean, responsive design built with Tailwind CSS and Alpine.js (no jQuery), fast on phones
+- Product search, filters (brand, price), sorting, grid and list views, categories and pagination
 - Product sizes that the customer picks before adding to the cart
 - Cart, wishlist, coupons with expiry dates and usage limits
 - Checkout with cash on delivery or PayPal (prices and totals are always worked out on the server)
@@ -120,6 +121,18 @@ The shop footer shows a small, visible line: "Free shop template sponsored by Ne
 
 Earlier versions of this template had a hidden link to nepvox.com in the footer. It has been removed; the maintainer did not intend shops to carry hidden links. If your shop still has it, delete the `display:none` link from `resources/views/frontend/layouts/footer.blade.php` or update.
 
+## Changing the look
+
+The storefront uses [Tailwind CSS](https://tailwindcss.com) and [Alpine.js](https://alpinejs.dev), built with Vite. Templates are in `resources/views/frontend`, shared pieces in `resources/views/components`, and colours, fonts and button styles in `resources/css/shop.css` (change the `--color-brand-*` values to use your own accent colour).
+
+```sh
+npm install
+npm run dev     # while you work: reloads the page when you save
+npm run build   # when you are done: writes public/build
+```
+
+Commit `public/build` so the shop works on servers without Node.js. The admin panel still uses its own Bootstrap theme in `public/backend`.
+
 ## Tests
 
 ```sh
@@ -130,7 +143,7 @@ The tests use an in-memory SQLite database and cover the security fixes, cart an
 
 ## Screenshots
 
-The screenshots below are from an older version; the layout is the same, but the product page now has size options and the settings page has the new options described above.
+The storefront was redesigned in December 2026; the screenshots below show the admin panel and the old customer pages and will be replaced.
 
 **Admin panel**
 

@@ -58,7 +58,7 @@
     Route::post('/contact/message', [MessageController::class, 'store'])->name('contact.store')->middleware('throttle:10,1');
     Route::get('product-detail/{slug}', [FrontendController::class, 'productDetail'])->name('product-detail');
     Route::post('product-detail/{slug}/audio', [ProductAudioController::class, 'show'])->name('product.audio')->middleware('throttle:10,1');
-    Route::post('/product/search', [FrontendController::class, 'productSearch'])->name('product.search');
+    Route::match(['get', 'post'], '/product/search', [FrontendController::class, 'productSearch'])->name('product.search');
     Route::get('/product-cat/{slug}', [FrontendController::class, 'productCat'])->name('product-cat');
     Route::get('/product-sub-cat/{slug}/{sub_slug}', [FrontendController::class, 'productSubCat'])->name('product-sub-cat');
     Route::get('/product-brand/{slug}', [FrontendController::class, 'productBrand'])->name('product-brand');
@@ -83,9 +83,7 @@
         Route::post('/add-to-cart', [CartController::class, 'singleAddToCart'])->name('single-add-to-cart');
         Route::delete('cart-delete/{id}', [CartController::class, 'cartDelete'])->name('cart-delete');
         Route::post('cart-update', [CartController::class, 'cartUpdate'])->name('cart.update');
-        Route::get('/cart', function () {
-            return view('frontend.pages.cart');
-        })->name('cart');
+        Route::get('/cart', [CartController::class, 'cart'])->name('cart');
         Route::get('/checkout', [CartController::class, 'checkout'])->name('checkout');
 
         // Wishlist

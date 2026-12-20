@@ -1,154 +1,76 @@
 @extends('user.layouts.master')
 
+@php
+    $reviews->getCollection()->loadMissing('product');
+@endphp
+
+@section('title', 'My reviews | '.config('app.name'))
+@section('account-title', 'Reviews')
+
 @section('main-content')
- <!-- DataTales Example -->
- <div class="card shadow mb-4">
-     <div class="row">
-         <div class="col-md-12">
-            @include('backend.layouts.notification')
-         </div>
-     </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Review Lists</h6>
-    </div>
-    <div class="card-body">
-      <div class="table-responsive">
-        @if(count($reviews)>0)
-        <table class="table table-bordered" id="order-dataTable" width="100%" cellspacing="0">
-          <thead>
-            <tr>
-              <th>S.N.</th>
-              <th>Review By</th>
-              <th>Product Title</th>
-              <th>Review</th>
-              <th>Rate</th>
-              <th>Date</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tfoot>
-            <tr>
-              <th>S.N.</th>
-              <th>Review By</th>
-              <th>Product Title</th>
-              <th>Review</th>
-              <th>Rate</th>
-              <th>Date</th>
-              <th>Status</th>
-              <th>Action</th>
-              </tr>
-          </tfoot>
-          <tbody>
-            @foreach($reviews as $review)
-                <tr>
-                    <td>{{$review->id}}</td>
-                    <td>{{$review->user_info['name']}}</td>
-                    <td>{{$review->product->title}}</td>
-                    <td>{{$review->review}}</td>
-                    <td>
-                     <ul style="list-style:none" class="d-flex">
-                          @for($i=1; $i<=5;$i++)
-                          @if($review->rate >=$i)
-                            <li style="float:left;color:#F7941D;"><i class="fa fa-star"></i></li>
-                          @else
-                            <li style="float:left;color:#F7941D;"><i class="far fa-star"></i></li>
-                          @endif
-                        @endfor
-                     </ul>
-                    </td>
-                    <td>{{$review->created_at->format('M d D, Y g: i a')}}</td>
-                    <td>
-                        @if($review->status=='active')
-                          <span class="badge badge-success">{{$review->status}}</span>
+    <h2 class="section-title">Reviews</h2>
+    <p class="mt-1 text-sm text-stone-500">Product reviews you have written.</p>
+
+    @if ($reviews->isEmpty())
+        <div class="card mt-6">
+            <x-shop.empty-state icon="star" title="No reviews yet" action="Browse products" :action-url="route('product-grids')">
+                Reviews you write on product pages will show up here.
+            </x-shop.empty-state>
+        </div>
+    @else
+        <ul class="mt-6 space-y-4">
+            @foreach ($reviews as $review)
+                @php
+                    $product = $review->product;
+                    $photo = $product ? trim(explode(',', (string) $product->photo)[0]) : '';
+                @endphp
+                <li class="card flex flex-col gap-4 p-5 sm:flex-row">
+                    <div class="size-16 shrink-0 overflow-hidden rounded-xl bg-stone-100">
+                        @if ($photo !== '')
+                            <img src="{{ $photo }}" alt="{{ $product->title }}" loading="lazy" class="size-full object-cover">
                         @else
-                          <span class="badge badge-warning">{{$review->status}}</span>
+                            <div class="grid size-full place-items-center text-stone-300"><x-icon name="bag" class="size-6" /></div>
                         @endif
-                    </td>
-                    <td>
-                        <a href="{{route('user.productreview.edit',$review->id)}}" class="btn btn-primary btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="edit" data-placement="bottom"><i class="fas fa-edit"></i></a>
-                        <form method="POST" action="{{route('user.productreview.delete',[$review->id])}}">
-                          @csrf
-                          @method('delete')
-                              <button class="btn btn-danger btn-sm dltBtn" data-id={{$review->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
-                        </form>
-                    </td>
-                </tr>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                            <div class="min-w-0">
+                                @if ($product)
+                                    <a href="{{ route('product-detail', $product->slug) }}" class="font-semibold text-stone-900 hover:underline">{{ $product->title }}</a>
+                                @else
+                                    <p class="font-semibold text-stone-500">Product no longer available</p>
+                                @endif
+                                <div class="mt-1 flex flex-wrap items-center gap-3 text-sm text-stone-500">
+                                    <span class="flex" role="img" aria-label="{{ (int) $review->rate }} out of 5 stars">
+                                        @for ($i = 1; $i <= 5; $i++)
+                                            <x-icon name="star" class="size-4 {{ $i <= $review->rate ? 'fill-amber-400 text-amber-400' : 'text-stone-300' }}" />
+                                        @endfor
+                                    </span>
+                                    <time datetime="{{ $review->created_at->toDateString() }}">{{ $review->created_at->format('M j, Y') }}</time>
+                                </div>
+                            </div>
+                            @include('user.partials.publish-status', ['status' => $review->status])
+                        </div>
+
+                        @if (filled($review->review))
+                            <p class="mt-3 text-sm leading-6 whitespace-pre-line text-stone-600">{{ $review->review }}</p>
+                        @endif
+
+                        <div class="mt-4 flex flex-wrap items-center gap-2">
+                            <a href="{{ route('user.productreview.edit', $review->id) }}" class="btn-secondary"><x-icon name="pencil" class="size-4" />Edit<span class="sr-only"> review of {{ $product?->title ?? 'this product' }}</span></a>
+                            <form method="POST" action="{{ route('user.productreview.delete', $review->id) }}" x-data @submit="if (! confirm('Delete this review? This cannot be undone.')) $event.preventDefault()">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn text-stone-600 hover:bg-red-50 hover:text-red-700"><x-icon name="trash" class="size-4" />Delete<span class="sr-only"> review of {{ $product?->title ?? 'this product' }}</span></button>
+                            </form>
+                        </div>
+                    </div>
+                </li>
             @endforeach
-          </tbody>
-        </table>
-        <span style="float:right">{{$reviews->links()}}</span>
-        @else
-          <h6 class="text-center">No reviews found!!!</h6>
-        @endif
-      </div>
-    </div>
-</div>
+        </ul>
+
+        <div class="mt-6">
+            {{ $reviews->links('frontend.partials.pagination') }}
+        </div>
+    @endif
 @endsection
-
-@push('styles')
-  <link href="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/1.1.3/sweetalert.min.css" />
-  <style>
-      div.dataTables_wrapper div.dataTables_paginate{
-          display: none;
-      }
-  </style>
-@endpush
-
-@push('scripts')
-
-  <!-- Page level plugins -->
-  <script src="{{asset('backend/vendor/datatables/jquery.dataTables.min.js')}}"></script>
-  <script src="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.js')}}"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
-
-  <!-- Page level custom scripts -->
-  <script src="{{asset('backend/js/demo/datatables-demo.js')}}"></script>
-  <script>
-
-      $('#order-dataTable').DataTable( {
-            "columnDefs":[
-                {
-                    "orderable":false,
-                    "targets":[5,6]
-                }
-            ]
-        } );
-
-        // Sweet alert
-
-        function deleteData(id){
-
-        }
-  </script>
-  <script>
-      $(document).ready(function(){
-        $.ajaxSetup({
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            }
-        });
-          $('.dltBtn').click(function(e){
-            var form=$(this).closest('form');
-              var dataID=$(this).data('id');
-              // alert(dataID);
-              e.preventDefault();
-              swal({
-                    title: "Are you sure?",
-                    text: "Once deleted, you will not be able to recover this data!",
-                    icon: "warning",
-                    buttons: true,
-                    dangerMode: true,
-                })
-                .then((willDelete) => {
-                    if (willDelete) {
-                       form.submit();
-                    } else {
-                        swal("Your data is safe!");
-                    }
-                });
-          })
-      })
-  </script>
-@endpush

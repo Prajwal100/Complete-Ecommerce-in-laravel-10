@@ -1,250 +1,146 @@
 @extends('frontend.layouts.master')
 
-@section('title','E-TECH || Blog Detail page')
+@php
+    $summaryText = \Illuminate\Support\Str::limit(trim(strip_tags(html_entity_decode((string) ($post->summary ?: $post->description)))), 160);
+    $postTags = array_values(array_filter(array_map('trim', explode(',', (string) $post->tags))));
+    $commentCount = $post->allComments->count();
+    $more = $recent_posts->where('id', '!=', $post->id)->take(3);
+    $author = $post->author_info?->name;
+@endphp
+
+@section('title', $post->title.' | '.config('app.name'))
+
+@section('meta')
+    <meta name="description" content="{{ $summaryText }}">
+    <link rel="canonical" href="{{ route('blog.detail', $post->slug) }}">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{ route('blog.detail', $post->slug) }}">
+    <meta property="og:title" content="{{ $post->title }}">
+    <meta property="og:description" content="{{ $summaryText }}">
+    @if ($post->photo)
+        <meta property="og:image" content="{{ url($post->photo) }}">
+    @endif
+    @if ($post->created_at)
+        <meta property="article:published_time" content="{{ $post->created_at->toIso8601String() }}">
+    @endif
+    <meta name="twitter:card" content="summary_large_image">
+@endsection
 
 @section('main-content')
-    <!-- Breadcrumbs -->
-    <div class="breadcrumbs">
-        <div class="container">
-            <div class="row">
-                <div class="col-12">
-                    <div class="bread-inner">
-                        <ul class="bread-list">
-                            <li><a href="{{route('home')}}">Home<i class="ti-arrow-right"></i></a></li>
-                            <li class="active"><a href="javascript:void(0);">Blog Single Sidebar</a></li>
-                        </ul>
-                    </div>
-                </div>
+    <article>
+        {{-- Header --}}
+        <header class="mx-auto w-full max-w-4xl px-4 sm:px-6 lg:px-8 pt-8 pb-10 text-center sm:pt-12">
+            <nav aria-label="Breadcrumb" class="mb-6">
+                <ol class="flex flex-wrap items-center justify-center gap-1.5 text-xs text-stone-500">
+                    <li><a href="{{ route('home') }}" class="hover:text-stone-900">Home</a></li>
+                    <li class="flex items-center gap-1.5"><x-icon name="chevron-right" class="size-3" /><a href="{{ route('blog') }}" class="hover:text-stone-900">Blog</a></li>
+                    @if ($post->cat_info)
+                        <li class="flex items-center gap-1.5"><x-icon name="chevron-right" class="size-3" /><a href="{{ route('blog.category', $post->cat_info->slug) }}" class="hover:text-stone-900">{{ $post->cat_info->title }}</a></li>
+                    @endif
+                </ol>
+            </nav>
+            <h1 class="text-3xl font-semibold tracking-tight text-balance text-stone-900 sm:text-5xl">{{ $post->title }}</h1>
+            <p class="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-stone-500">
+                @if ($author)
+                    <span>By <span class="font-medium text-stone-700">{{ $author }}</span></span>
+                    <span aria-hidden="true">&middot;</span>
+                @endif
+                <time datetime="{{ $post->created_at?->toDateString() }}">{{ $post->created_at?->format('F j, Y') }}</time>
+                <span aria-hidden="true">&middot;</span>
+                <a href="#comments" class="hover:text-stone-900">{{ $commentCount }} {{ \Illuminate\Support\Str::plural('comment', $commentCount) }}</a>
+            </p>
+        </header>
+
+        @if ($post->photo)
+            <div class="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+                <img src="{{ $post->photo }}" alt="{{ $post->title }}" class="aspect-[16/9] w-full rounded-3xl bg-stone-100 object-cover">
             </div>
+        @endif
+
+        {{-- Body --}}
+        <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+            @if ($post->quote)
+                <blockquote class="mb-10 border-l-2 border-brand-500 pl-6 text-xl leading-relaxed font-medium text-stone-900 sm:text-2xl">
+                    <div class="[&_*]:[font-family:inherit]! [&_*]:[font-size:inherit]! [&_*]:[line-height:inherit]! [&_p]:m-0">{!! $post->quote !!}</div>
+                </blockquote>
+            @endif
+
+            <div class="prose-shop text-base leading-8">{!! $post->description !!}</div>
+
+            @if ($postTags)
+                <div class="mt-12 flex flex-wrap items-center gap-2 border-t border-stone-200 pt-8">
+                    <x-icon name="tag" class="size-4 text-stone-400" />
+                    <span class="sr-only">Tags:</span>
+                    @foreach ($postTags as $tag)
+                        <a href="{{ route('blog.tag', $tag) }}" class="rounded-full border border-stone-200 px-3 py-1 text-xs font-medium text-stone-600 transition hover:border-stone-900 hover:text-stone-900">{{ $tag }}</a>
+                    @endforeach
+                </div>
+            @endif
         </div>
-    </div>
-    <!-- End Breadcrumbs -->
+    </article>
 
-    <!-- Start Blog Single -->
-    <section class="blog-single section">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-8 col-12">
-                    <div class="blog-single-main">
-                        <div class="row">
-                            <div class="col-12">
-                                <div class="image">
-                                    <img src="{{$post->photo}}" alt="{{$post->photo}}">
-                                </div>
-                                <div class="blog-detail">
-                                    <h2 class="blog-title">{{$post->title}}</h2>
-                                    <div class="blog-meta">
-                                        <span class="author"><a href="javascript:void(0);"><i class="fa fa-user"></i>By {{$post->author_info['name']}}</a><a href="javascript:void(0);"><i class="fa fa-calendar"></i>{{$post->created_at->format('M d, Y')}}</a><a href="javascript:void(0);"><i class="fa fa-comments"></i>Comment ({{$post->allComments->count()}})</a></span>
-                                    </div>
-                                    <div class="sharethis-inline-reaction-buttons"></div>
-                                    <div class="content">
-                                        @if($post->quote)
-                                        <blockquote> <i class="fa fa-quote-left"></i> {!! ($post->quote) !!}</blockquote>
-                                        @endif
-                                        <p>{!! ($post->description) !!}</p>
-                                    </div>
-                                </div>
-                                <div class="share-social">
-                                    <div class="row">
-                                        <div class="col-12">
-                                            <div class="content-tags">
-                                                <h4>Tags:</h4>
-                                                <ul class="tag-inner">
-                                                    @php
-                                                        $tags=explode(',',$post->tags);
-                                                    @endphp
-                                                    @foreach($tags as $tag)
-                                                    <li><a href="javascript:void(0);">{{$tag}}</a></li>
-                                                    @endforeach
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            @auth
-                            <div class="col-12 mt-4">
-                                <div class="reply">
-                                    <div class="reply-head comment-form" id="commentFormContainer">
-                                        <h2 class="reply-title">Leave a Comment</h2>
-                                        <!-- Comment Form -->
-                                        <form class="form comment_form" id="commentForm" action="{{route('post-comment.store',$post->slug)}}" method="POST">
-                                            @csrf
-                                            <div class="row">
-                                                {{-- <div class="col-lg-6 col-md-6 col-12">
-                                                    <div class="form-group">
-                                                        <label>Your Name<span>*</span></label>
-                                                        <input type="text" name="name" placeholder="" required="required">
-                                                    </div>
-                                                </div>
-                                                <div class="col-lg-6 col-md-6 col-12">
-                                                    <div class="form-group">
-                                                        <label>Your Email<span>*</span></label>
-                                                        <input type="email" name="email" placeholder="" required="required">
-                                                    </div>
-                                                </div> --}}
-                                                <div class="col-12">
-                                                    <div class="form-group  comment_form_body">
-                                                        <label>Your Message<span>*</span></label>
-                                                        <textarea name="comment" id="comment" rows="10" placeholder=""></textarea>
-                                                        <input type="hidden" name="post_id" value="{{ $post->id }}" />
-                                                        <input type="hidden" name="parent_id" id="parent_id" value="" />
-                                                    </div>
-                                                </div>
-                                                <div class="col-12">
-                                                    <div class="form-group button">
-                                                        <button type="submit" class="btn"><span class="comment_btn comment">Post Comment</span><span class="comment_btn reply" style="display: none;">Reply Comment</span></button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </form>
-                                        <!-- End Comment Form -->
-                                    </div>
-                                </div>
-                            </div>
+    {{-- Comments --}}
+    <section id="comments" aria-labelledby="comments-title" class="scroll-mt-28 border-t border-stone-200 bg-stone-50"
+        x-data="{ replyTo: {{ (int) old('parent_id') ?: 'null' }}, replyName: '' }">
+        <div class="mx-auto w-full max-w-3xl px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+            <h2 id="comments-title" class="section-title">Comments <span class="text-stone-400">({{ $commentCount }})</span></h2>
 
-                            @else
-                            <p class="text-center p-5">
-                                You need to <a href="{{route('login.form')}}" style="color:rgb(54, 54, 204)">Login</a> OR <a style="color:blue" href="{{route('register.form')}}">Register</a> for comment.
+            <div class="mt-8">
+                @auth
+                    <form id="comment-form" action="{{ route('post-comment.store', $post->slug) }}" method="POST" class="card scroll-mt-28 p-6">
+                        @csrf
+                        <input type="hidden" name="post_id" value="{{ $post->id }}">
+                        <input type="hidden" name="parent_id" :value="replyTo ?? ''" value="{{ old('parent_id') }}">
 
-                            </p>
-
-
-                            <!--/ End Form -->
-                            @endauth
-                            <div class="col-12">
-                                <div class="comments">
-                                    <h3 class="comment-title">Comments ({{$post->allComments->count()}})</h3>
-                                    <!-- Single Comment -->
-                                    @include('frontend.pages.comment', ['comments' => $post->comments, 'post_id' => $post->id, 'depth' => 3])
-                                    <!-- End Single Comment -->
-                                </div>
-                            </div>
+                        <div class="flex items-center justify-between gap-4">
+                            <label for="comment" class="label mb-0">
+                                <span x-show="!replyTo">Leave a comment</span>
+                                <span x-show="replyTo" x-cloak>Reply<template x-if="replyName"><span> to <span x-text="replyName"></span></span></template></span>
+                            </label>
+                            <button type="button" x-show="replyTo" x-cloak @click="replyTo = null; replyName = ''" class="text-sm text-stone-500 hover:text-stone-900">Cancel reply</button>
                         </div>
+                        <textarea id="comment" name="comment" rows="4" maxlength="2000" required x-ref="comment" class="input mt-2" aria-describedby="@error('comment') comment-error @enderror">{{ old('comment') }}</textarea>
+                        @error('comment')<p id="comment-error" class="input-error">{{ $message }}</p>@enderror
+                        @error('parent_id')<p class="input-error">{{ $message }}</p>@enderror
+
+                        <div class="mt-4 flex justify-end">
+                            <button type="submit" class="btn-primary">
+                                <span x-text="replyTo ? 'Post reply' : 'Post comment'">Post comment</span>
+                            </button>
+                        </div>
+                    </form>
+                @else
+                    <div class="card p-6 text-sm text-stone-600">
+                        <a href="{{ route('login.form') }}" class="link">Sign in</a> or <a href="{{ route('register.form') }}" class="link">create an account</a> to join the conversation.
                     </div>
-                </div>
-                <div class="col-lg-4 col-12">
-                    <div class="main-sidebar">
-                        <!-- Single Widget -->
-                        <div class="single-widget search">
-                            <form class="form" method="GET" action="{{route('blog.search')}}">
-                                <input type="text" placeholder="Search Here..." name="search">
-                                <button class="button" type="sumbit"><i class="fa fa-search"></i></button>
-                            </form>
-                        </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <div class="single-widget category">
-                            <h3 class="title">Blog Categories</h3>
-                            <ul class="categor-list">
-                                {{-- {{count(Helper::postCategoryList())}} --}}
-                                @foreach(Helper::postCategoryList('posts') as $cat)
-                                <li><a href="#">{{$cat->title}} </a></li>
-                                @endforeach
-                            </ul>
-                        </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <div class="single-widget recent-post">
-                            <h3 class="title">Recent post</h3>
-                            @foreach($recent_posts as $post)
-                                <!-- Single Post -->
-                                <div class="single-post">
-                                    <div class="image">
-                                        <img src="{{$post->photo}}" alt="{{$post->photo}}">
-                                    </div>
-                                    <div class="content">
-                                        <h5><a href="#">{{$post->title}}</a></h5>
-                                        <ul class="comment">
-                                            <li><i class="fa fa-calendar" aria-hidden="true"></i>{{$post->created_at->format('d M, y')}}</li>
-                                            <li><i class="fa fa-user" aria-hidden="true"></i>
-                                                {{$post->author_info->name ?? 'Anonymous'}}
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                                <!-- End Single Post -->
-                            @endforeach
-                        </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <div class="single-widget side-tags">
-                            <h3 class="title">Tags</h3>
-                            <ul class="tag">
-                                @foreach(Helper::postTagList('posts') as $tag)
-                                    <li><a href="">{{$tag->title}}</a></li>
-                                @endforeach
-                            </ul>
-                        </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <div class="single-widget newsletter">
-                            <h3 class="title">Newslatter</h3>
-                            <div class="letter-inner">
-                                <h4>Subscribe & get news <br> latest updates.</h4>
-                                <form action="{{route('subscribe')}}" method="POST">
-                                    @csrf
-                                    <div class="form-inner">
-                                        <input type="email" name="email" placeholder="Enter your email">
-                                        <button type="submit" class="btn mt-2">Submit</button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                        <!--/ End Single Widget -->
-                    </div>
-                </div>
+                @endauth
             </div>
+
+            @if ($post->comments->isNotEmpty())
+                <ul class="mt-10 divide-y divide-stone-200" role="list">
+                    @include('frontend.pages.comment', ['comments' => $post->comments, 'post_id' => $post->id, 'depth' => 3])
+                </ul>
+            @else
+                <p class="mt-10 text-sm text-stone-500">No comments yet.</p>
+            @endif
         </div>
     </section>
-    <!--/ End Blog Single -->
+
+    {{-- More posts --}}
+    @if ($more->isNotEmpty())
+        <section class="container-shop py-16 sm:py-20" aria-labelledby="more-posts-title">
+            <div class="flex items-end justify-between gap-4">
+                <div>
+                    <p class="eyebrow">Keep reading</p>
+                    <h2 id="more-posts-title" class="section-title mt-2">Recent posts</h2>
+                </div>
+                <a href="{{ route('blog') }}" class="btn-ghost hidden sm:inline-flex">All posts<x-icon name="arrow-right" class="size-4" /></a>
+            </div>
+            <div class="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach ($more as $recent)
+                    @include('frontend.partials.post-card', ['post' => $recent])
+                @endforeach
+            </div>
+        </section>
+    @endif
 @endsection
-@push('styles')
-<script type='text/javascript' src='https://platform-api.sharethis.com/js/sharethis.js#property=5f2e5abf393162001291e431&product=inline-share-buttons' async='async'></script>
-@endpush
-@push('scripts')
-<script>
-$(document).ready(function(){
-
-    (function($) {
-        "use strict";
-
-        $('.btn-reply.reply').click(function(e){
-            e.preventDefault();
-            $('.btn-reply.reply').show();
-
-            $('.comment_btn.comment').hide();
-            $('.comment_btn.reply').show();
-
-            $(this).hide();
-            $('.btn-reply.cancel').hide();
-            $(this).siblings('.btn-reply.cancel').show();
-
-            var parent_id = $(this).data('id');
-            var html = $('#commentForm');
-            $( html).find('#parent_id').val(parent_id);
-            $('#commentFormContainer').hide();
-            $(this).parents('.comment-list').append(html).fadeIn('slow').addClass('appended');
-          });
-
-        $('.comment-list').on('click','.btn-reply.cancel',function(e){
-            e.preventDefault();
-            $(this).hide();
-            $('.btn-reply.reply').show();
-
-            $('.comment_btn.reply').hide();
-            $('.comment_btn.comment').show();
-
-            $('#commentFormContainer').show();
-            var html = $('#commentForm');
-            $( html).find('#parent_id').val('');
-
-            $('#commentFormContainer').append(html);
-        });
-
- })(jQuery)
-})
-</script>
-@endpush

@@ -1,165 +1,127 @@
 @extends('frontend.layouts.master')
 
-@section('title','E-SHOP || Blog Page')
+{{-- Used by the blog index, search, category and tag pages. $posts is a paginator, or a plain collection on category pages. --}}
+@php
+    $search = trim((string) request('search'));
+    $categories = Helper::postCategoryList('posts');
+    $tags = Helper::postTagList('posts');
+    $activeCategory = request()->routeIs('blog.category') ? $categories->firstWhere('slug', request()->route('slug')) : null;
+    $activeTag = request()->routeIs('blog.tag') ? (string) request()->route('slug') : null;
+    $isPaginator = $posts instanceof \Illuminate\Contracts\Pagination\Paginator;
+
+    if (request()->routeIs('blog.search')) {
+        $heading = 'Search the blog';
+        $subtitle = $search !== '' ? 'Posts matching “'.$search.'”' : null;
+    } elseif ($activeCategory) {
+        $heading = $activeCategory->title;
+        $subtitle = 'Posts in this category';
+    } elseif ($activeTag) {
+        $heading = $activeTag;
+        $subtitle = 'Posts tagged “'.$activeTag.'”';
+    } else {
+        $heading = 'Blog';
+        $subtitle = 'News, guides and stories from the shop.';
+    }
+
+    $crumbs = $heading === 'Blog' ? ['Blog' => null] : ['Blog' => route('blog'), $heading => null];
+@endphp
+
+@section('title', $heading.' | '.config('app.name'))
+
+@section('meta')
+    <meta name="description" content="{{ $subtitle ?? 'Blog' }}">
+    @if (request()->routeIs('blog.search'))
+        <meta name="robots" content="noindex">
+    @endif
+@endsection
 
 @section('main-content')
-    <!-- Breadcrumbs -->
-    <div class="breadcrumbs">
-        <div class="container">
-            <div class="row">
-                <div class="col-12">
-                    <div class="bread-inner">
-                        <ul class="bread-list">
-                            <li><a href="{{route('home')}}">Home<i class="ti-arrow-right"></i></a></li>
-                            <li class="active"><a href="javascript:void(0);">Blog Grid Sidebar</a></li>
-                        </ul>
+    <x-shop.page-header :title="$heading" :crumbs="$crumbs" :subtitle="$subtitle">
+        <form action="{{ route('blog.search') }}" method="GET" role="search" class="mt-6 flex max-w-lg items-center gap-2 rounded-full border border-stone-300 bg-white py-1.5 pr-1.5 pl-4 shadow-xs focus-within:border-stone-900">
+            <x-icon name="search" class="size-4 shrink-0 text-stone-400" />
+            <label for="blog-search" class="sr-only">Search the blog</label>
+            <input id="blog-search" type="search" name="search" value="{{ $search }}" placeholder="Search posts…" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm focus:ring-0">
+            <button type="submit" class="btn-primary px-4 py-2">Search</button>
+        </form>
+    </x-shop.page-header>
+
+    <div class="container-shop py-12 sm:py-16">
+        <div class="grid gap-12 lg:grid-cols-[1fr_18rem] lg:gap-16">
+            {{-- Posts --}}
+            <div>
+                @if ($posts->count())
+                    <div class="grid gap-x-8 gap-y-12 sm:grid-cols-2">
+                        @foreach ($posts as $post)
+                            @include('frontend.partials.post-card', ['post' => $post])
+                        @endforeach
                     </div>
-                </div>
+
+                    @if ($isPaginator)
+                        <div class="mt-12">
+                            {{ $posts->appends(request()->query())->links('frontend.partials.pagination') }}
+                        </div>
+                    @endif
+                @else
+                    <x-shop.empty-state icon="document" title="No posts found" action="See all posts" :action-url="route('blog')">
+                        {{ $search !== '' ? 'Nothing matches your search. Try a different word.' : 'There are no posts here yet.' }}
+                    </x-shop.empty-state>
+                @endif
             </div>
+
+            {{-- Sidebar --}}
+            <aside class="space-y-10" aria-label="Blog navigation">
+                @if ($categories->isNotEmpty())
+                    <section>
+                        <h2 class="eyebrow">Categories</h2>
+                        <ul class="mt-4 space-y-1 text-sm">
+                            <li>
+                                <a href="{{ route('blog') }}" @class(['block rounded-lg px-3 py-2', 'bg-stone-100 font-medium text-stone-900' => request()->routeIs('blog'), 'text-stone-600 hover:bg-stone-50 hover:text-stone-900' => ! request()->routeIs('blog')]) @if (request()->routeIs('blog')) aria-current="page" @endif>All posts</a>
+                            </li>
+                            @foreach ($categories as $cat)
+                                @php $isCurrent = $activeCategory?->id === $cat->id; @endphp
+                                <li>
+                                    <a href="{{ route('blog.category', $cat->slug) }}" @class(['block rounded-lg px-3 py-2', 'bg-stone-100 font-medium text-stone-900' => $isCurrent, 'text-stone-600 hover:bg-stone-50 hover:text-stone-900' => ! $isCurrent]) @if ($isCurrent) aria-current="page" @endif>{{ $cat->title }}</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
+
+                @if ($tags->isNotEmpty())
+                    <section>
+                        <h2 class="eyebrow">Tags</h2>
+                        <ul class="mt-4 flex flex-wrap gap-2">
+                            @foreach ($tags as $tag)
+                                @php $isCurrent = $activeTag === $tag->title; @endphp
+                                <li>
+                                    <a href="{{ route('blog.tag', $tag->title) }}" @class(['inline-block rounded-full border px-3 py-1 text-xs font-medium transition', 'border-stone-900 bg-ink text-white' => $isCurrent, 'border-stone-200 text-stone-600 hover:border-stone-900 hover:text-stone-900' => ! $isCurrent]) @if ($isCurrent) aria-current="page" @endif>{{ $tag->title }}</a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
+
+                @if ($recent_posts->isNotEmpty())
+                    <section>
+                        <h2 class="eyebrow">Recent posts</h2>
+                        <ul class="mt-4 space-y-5">
+                            @foreach ($recent_posts as $recent)
+                                <li class="group flex gap-4">
+                                    <a href="{{ route('blog.detail', $recent->slug) }}" class="block size-16 shrink-0 overflow-hidden rounded-xl bg-stone-100" tabindex="-1" aria-hidden="true">
+                                        <img src="{{ $recent->photo }}" alt="" loading="lazy" class="size-full object-cover">
+                                    </a>
+                                    <div class="min-w-0">
+                                        <a href="{{ route('blog.detail', $recent->slug) }}" class="line-clamp-2 text-sm font-medium leading-snug text-stone-900 group-hover:underline">{{ $recent->title }}</a>
+                                        <p class="mt-1 text-xs text-stone-500"><time datetime="{{ $recent->created_at?->toDateString() }}">{{ $recent->created_at?->format('M j, Y') }}</time></p>
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
+            </aside>
         </div>
     </div>
-    <!-- End Breadcrumbs -->
 
-    <!-- Start Blog Single -->
-    <section class="blog-single shop-blog grid section">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-8 col-12">
-                    <div class="row">
-                        @foreach($posts as $post)
-                        {{-- {{$post}} --}}
-                            <div class="col-lg-6 col-md-6 col-12">
-                                <!-- Start Single Blog  -->
-                                <div class="shop-single-blog">
-                                <img src="{{$post->photo}}" alt="{{$post->photo}}">
-                                    <div class="content">
-                                        <p class="date"><i class="fa fa-calendar" aria-hidden="true"></i> {{$post->created_at->format('d M, Y. D')}}
-                                            <span class="float-right">
-                                                <i class="fa fa-user" aria-hidden="true"></i>
-                                                 {{$post->author_info->name ?? 'Anonymous'}}
-                                            </span>
-                                        </p>
-                                        <a href="{{route('blog.detail',$post->slug)}}" class="title">{{$post->title}}</a>
-                                        <p>{!! html_entity_decode($post->summary) !!}</p>
-                                        <a href="{{route('blog.detail',$post->slug)}}" class="more-btn">Continue Reading</a>
-                                    </div>
-                                </div>
-                                <!-- End Single Blog  -->
-                            </div>
-                        @endforeach
-                        <div class="col-12">
-                            <!-- Pagination -->
-                            @if($posts instanceof \Illuminate\Contracts\Pagination\Paginator)
-                                {{$posts->appends(request()->query())->links()}}
-                            @endif
-                            <!--/ End Pagination -->
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-12">
-                    <div class="main-sidebar">
-                        <!-- Single Widget -->
-                        <div class="single-widget search">
-                            <form class="form" method="GET" action="{{route('blog.search')}}">
-                                <input type="text" placeholder="Search Here..." name="search">
-                                <button class="button" type="sumbit"><i class="fa fa-search"></i></button>
-                            </form>
-                        </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <div class="single-widget category">
-                            <h3 class="title">Blog Categories</h3>
-                            <ul class="categor-list">
-                                @if(!empty($_GET['category']))
-                                    @php
-                                        $filter_cats=explode(',',$_GET['category']);
-                                    @endphp
-                                @endif
-                            <form action="{{route('blog.filter')}}" method="POST">
-                                    @csrf
-                                    {{-- {{count(Helper::postCategoryList())}} --}}
-                                    @foreach(Helper::postCategoryList('posts') as $cat)
-                                    <li>
-                                        <a href="{{route('blog.category',$cat->slug)}}">{{$cat->title}} </a>
-                                    </li>
-                                    @endforeach
-                                </form>
-
-                            </ul>
-                        </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <div class="single-widget recent-post">
-                            <h3 class="title">Recent post</h3>
-                            @foreach($recent_posts as $post)
-                                <!-- Single Post -->
-                                <div class="single-post">
-                                    <div class="image">
-                                        <img src="{{$post->photo}}" alt="{{$post->photo}}">
-                                    </div>
-                                    <div class="content">
-                                        <h5><a href="#">{{$post->title}}</a></h5>
-                                        <ul class="comment">
-                                            <li><i class="fa fa-calendar" aria-hidden="true"></i>{{$post->created_at->format('d M, y')}}</li>
-                                            <li><i class="fa fa-user" aria-hidden="true"></i>
-                                                {{$post->author_info->name ?? 'Anonymous'}}
-                                            </li>
-                                        </ul>
-                                    </div>
-                                </div>
-                                <!-- End Single Post -->
-                            @endforeach
-                        </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <div class="single-widget side-tags">
-                            <h3 class="title">Tags</h3>
-                            <ul class="tag">
-                                @if(!empty($_GET['tag']))
-                                    @php
-                                        $filter_tags=explode(',',$_GET['tag']);
-                                    @endphp
-                                @endif
-                                <form action="{{route('blog.filter')}}" method="POST">
-                                    @csrf
-                                    @foreach(Helper::postTagList('posts') as $tag)
-                                        <li>
-                                            <li>
-                                                <a href="{{route('blog.tag',$tag->title)}}">{{$tag->title}} </a>
-                                            </li>
-                                        </li>
-                                    @endforeach
-                                </form>
-                            </ul>
-                        </div>
-                        <!--/ End Single Widget -->
-                        <!-- Single Widget -->
-                        <div class="single-widget newsletter">
-                            <h3 class="title">Newslatter</h3>
-                            <div class="letter-inner">
-                                <h4>Subscribe & get news <br> latest updates.</h4>
-                                <form method="POST" action="{{route('subscribe')}}" class="form-inner">
-                                    @csrf
-                                    <input type="email" name="email" placeholder="Enter your email">
-                                    <button type="submit" class="btn " style="width: 100%">Submit</button>
-                                </form>
-                            </div>
-                        </div>
-                        <!--/ End Single Widget -->
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-    <!--/ End Blog Single -->
+    @include('frontend.layouts.newsletter')
 @endsection
-@push('styles')
-    <style>
-        .pagination{
-            display:inline-flex;
-        }
-    </style>
-
-@endpush

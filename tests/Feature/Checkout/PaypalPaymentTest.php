@@ -71,7 +71,7 @@ class PaypalPaymentTest extends TestCase
     {
         $this->fakePaypal(['purchase_units' => [$this->unit('90.00')]], $this->capture('90.00'));
 
-        $this->actingAs($this->user)->get('/payment/success?token=PAYPAL-TOKEN-1')->assertRedirect(route('home'));
+        $this->actingAs($this->user)->get('/payment/success?token=PAYPAL-TOKEN-1')->assertRedirect(route('user.order.show', $this->order->id));
 
         $order = $this->order->fresh();
         $this->assertSame('paid', $order->payment_status);
@@ -85,7 +85,7 @@ class PaypalPaymentTest extends TestCase
         $this->actingAs($this->user)->get('/payment/success?token=PAYPAL-TOKEN-1');
 
         // Second visit: PayPal must not be called again (capture expected once).
-        $this->actingAs($this->user)->get('/payment/success?token=PAYPAL-TOKEN-1')->assertRedirect(route('home'));
+        $this->actingAs($this->user)->get('/payment/success?token=PAYPAL-TOKEN-1')->assertRedirect(route('user.order.show', $this->order->id));
         $this->assertSame('paid', $this->order->fresh()->payment_status);
     }
 

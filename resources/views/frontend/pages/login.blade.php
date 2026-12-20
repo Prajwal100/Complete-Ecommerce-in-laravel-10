@@ -1,108 +1,39 @@
 @extends('frontend.layouts.master')
-
-@section('title','E-Shop || Login Page')
+@section('title', 'Sign in | '.config('app.name'))
 
 @section('main-content')
-    <!-- Breadcrumbs -->
-    <div class="breadcrumbs">
-        <div class="container">
-            <div class="row">
-                <div class="col-12">
-                    <div class="bread-inner">
-                        <ul class="bread-list">
-                            <li><a href="{{route('home')}}">Home<i class="ti-arrow-right"></i></a></li>
-                            <li class="active"><a href="javascript:void(0);">Login</a></li>
-                        </ul>
-                    </div>
-                </div>
+    <div class="container-shop py-12 sm:py-20">
+        <div class="mx-auto max-w-md">
+            <div class="text-center">
+                <h1 class="text-3xl font-semibold tracking-tight text-stone-900">Welcome back</h1>
+                <p class="mt-2 text-stone-600">Sign in to your account to check out and track orders.</p>
             </div>
+
+            <form method="POST" action="{{ route('login.submit') }}" class="card mt-8 space-y-5 p-6 sm:p-8">
+                @csrf
+                <div>
+                    <label for="email" class="label">Email</label>
+                    <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="email" @class(['input', 'border-red-400' => $errors->has('email')])>
+                    @error('email')<p class="input-error">{{ $message }}</p>@enderror
+                </div>
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label for="password" class="text-sm font-medium text-stone-700">Password</label>
+                        <a href="{{ route('password.request') }}" class="text-sm text-stone-500 hover:text-stone-900">Forgot password?</a>
+                    </div>
+                    <input id="password" type="password" name="password" required autocomplete="current-password" @class(['input', 'border-red-400' => $errors->has('password')])>
+                    @error('password')<p class="input-error">{{ $message }}</p>@enderror
+                </div>
+                <label class="flex items-center gap-2.5 text-sm text-stone-700">
+                    <input type="checkbox" name="remember" value="1" @checked(old('remember')) class="size-4 rounded border-stone-300 text-stone-900 focus:ring-stone-900">
+                    Keep me signed in
+                </label>
+                <button type="submit" class="btn-primary btn-lg w-full">Sign in</button>
+
+                @include('frontend.partials.social-login')
+            </form>
+
+            <p class="mt-6 text-center text-sm text-stone-600">New here? <a href="{{ route('register.form') }}" class="link">Create an account</a></p>
         </div>
     </div>
-    <!-- End Breadcrumbs -->
-            
-    <!-- Shop Login -->
-    <section class="shop login section">
-        <div class="container">
-            <div class="row"> 
-                <div class="col-lg-6 offset-lg-3 col-12">
-                    <div class="login-form">
-                        <h2>Login</h2>
-                        <p>Please register in order to checkout more quickly</p>
-                        <!-- Form -->
-                        <form class="form" method="post" action="{{route('login.submit')}}">
-                            @csrf
-                            <div class="row">
-                                <div class="col-12">
-                                    <div class="form-group">
-                                        <label>Your Email<span>*</span></label>
-                                        <input type="email" name="email" placeholder="" required="required" value="{{old('email')}}">
-                                        @error('email')
-                                            <span class="text-danger">{{$message}}</span>
-                                        @enderror
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <div class="form-group">
-                                        <label>Your Password<span>*</span></label>
-                                        <input type="password" name="password" placeholder="" required="required" autocomplete="current-password">
-                                        @error('password')
-                                            <span class="text-danger">{{$message}}</span>
-                                        @enderror
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <div class="form-group login-btn">
-                                        <button class="btn" type="submit">Login</button>
-                                        <a href="{{route('register.form')}}" class="btn">Register</a>
-                                        OR
-                                        <a href="{{route('login.redirect','facebook')}}" class="btn btn-facebook"><i class="ti-facebook"></i></a>
-                                        <a href="{{route('login.redirect','github')}}" class="btn btn-github"><i class="ti-github"></i></a>
-                                        <a href="{{route('login.redirect','google')}}" class="btn btn-google"><i class="ti-google"></i></a>
-
-                                    </div>
-                                    <div class="checkbox">
-                                        <label class="checkbox-inline" for="2"><input name="news" id="2" type="checkbox">Remember me</label>
-                                    </div>
-                                    @if (Route::has('password.request'))
-                                        <a class="lost-pass" href="{{ route('password.request') }}">
-                                            Lost your password?
-                                        </a>
-                                    @endif
-                                </div>
-                            </div>
-                        </form>
-                        <!--/ End Form -->
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-    <!--/ End Login -->
 @endsection
-@push('styles')
-<style>
-    .shop.login .form .btn{
-        margin-right:0;
-    }
-    .btn-facebook{
-        background:#39579A;
-    }
-    .btn-facebook:hover{
-        background:#073088 !important;
-    }
-    .btn-github{
-        background:#444444;
-        color:white;
-    }
-    .btn-github:hover{
-        background:black !important;
-    }
-    .btn-google{
-        background:#ea4335;
-        color:white;
-    }
-    .btn-google:hover{
-        background:rgb(243, 26, 26) !important;
-    }
-</style>
-@endpush

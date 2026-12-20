@@ -1,636 +1,163 @@
 @extends('frontend.layouts.master')
-@section('title','E-SHOP || HOME PAGE')
+@section('title', config('app.name').' | Home')
+
 @section('main-content')
-<!-- Slider Area -->
-@if(count($banners)>0)
-    <section id="Gslider" class="carousel slide" data-ride="carousel">
-        <ol class="carousel-indicators">
-            @foreach($banners as $key=>$banner)
-        <li data-target="#Gslider" data-slide-to="{{$key}}" class="{{(($key==0)? 'active' : '')}}"></li>
-            @endforeach
-
-        </ol>
-        <div class="carousel-inner" role="listbox">
-                @foreach($banners as $key=>$banner)
-                <div class="carousel-item {{(($key==0)? 'active' : '')}}">
-                    <img class="first-slide" src="{{$banner->photo}}" alt="First slide">
-                    <div class="carousel-caption d-none d-md-block text-left">
-                        <h1 class="wow fadeInDown">{{$banner->title}}</h1>
-                        <p>{!! html_entity_decode($banner->description) !!}</p>
-                        <a class="btn btn-lg ws-btn wow fadeInUpBig" href="{{route('product-grids')}}" role="button">Shop Now<i class="far fa-arrow-alt-circle-right"></i></i></a>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-        <a class="carousel-control-prev" href="#Gslider" role="button" data-slide="prev">
-        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-        <span class="sr-only">Previous</span>
-        </a>
-        <a class="carousel-control-next" href="#Gslider" role="button" data-slide="next">
-        <span class="carousel-control-next-icon" aria-hidden="true"></span>
-        <span class="sr-only">Next</span>
-        </a>
-    </section>
-@endif
-
-<!--/ End Slider Area -->
-
-<!-- Start Small Banner  -->
-<section class="small-banner section">
-    <div class="container-fluid">
-        <div class="row">
-            @php
-            $category_lists=DB::table('categories')->where('status','active')->limit(3)->get();
-            @endphp
-            @if($category_lists)
-                @foreach($category_lists as $cat)
-                    @if($cat->is_parent==1)
-                        <!-- Single Banner  -->
-                        <div class="col-lg-4 col-md-6 col-12">
-                            <div class="single-banner">
-                                @if($cat->photo)
-                                    <img src="{{$cat->photo}}" alt="{{$cat->photo}}">
-                                @else
-                                    <img src="https://via.placeholder.com/600x370" alt="#">
-                                @endif
-                                <div class="content">
-                                    <h3>{{$cat->title}}</h3>
-                                        <a href="{{route('product-cat',$cat->slug)}}">Discover Now</a>
-                                </div>
-                            </div>
-                        </div>
-                    @endif
-                    <!-- /End Single Banner  -->
-                @endforeach
-            @endif
-        </div>
-    </div>
-</section>
-<!-- End Small Banner -->
-
-<!-- Start Product Area -->
-<div class="product-area section">
-        <div class="container">
-            <div class="row">
-                <div class="col-12">
-                    <div class="section-title">
-                        <h2>Trending Item</h2>
-                    </div>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-12">
-                    <div class="product-info">
-                        <div class="nav-main">
-                            <!-- Tab Nav -->
-                            <ul class="nav nav-tabs filter-tope-group" id="myTab" role="tablist">
-                                @php
-                                    $categories=DB::table('categories')->where('status','active')->where('is_parent',1)->get();
-                                    // dd($categories);
-                                @endphp
-                                @if($categories)
-                                <button class="btn" style="background:black"data-filter="*">
-                                    All Products
-                                </button>
-                                    @foreach($categories as $key=>$cat)
-
-                                    <button class="btn" style="background:none;color:black;"data-filter=".{{$cat->id}}">
-                                        {{$cat->title}}
-                                    </button>
-                                    @endforeach
-                                @endif
-                            </ul>
-                            <!--/ End Tab Nav -->
-                        </div>
-                        <div class="tab-content isotope-grid" id="myTabContent">
-                             <!-- Start Single Tab -->
-                            @if($product_lists)
-                                @foreach($product_lists as $key=>$product)
-                                <div class="col-sm-6 col-md-4 col-lg-3 p-b-35 isotope-item {{$product->cat_id}}">
-                                    <div class="single-product">
-                                        <div class="product-img">
-                                            <a href="{{route('product-detail',$product->slug)}}">
-                                                @php
-                                                    $photo=explode(',',$product->photo);
-                                                // dd($photo);
-                                                @endphp
-                                                <img class="default-img" src="{{$photo[0]}}" alt="{{$photo[0]}}">
-                                                <img class="hover-img" src="{{$photo[0]}}" alt="{{$photo[0]}}">
-                                                @if($product->stock<=0)
-                                                    <span class="out-of-stock">Sale out</span>
-                                                @elseif($product->condition=='new')
-                                                    <span class="new">New</span
-                                                @elseif($product->condition=='hot')
-                                                    <span class="hot">Hot</span>
-                                                @else
-                                                    <span class="price-dec">{{$product->discount}}% Off</span>
-                                                @endif
-
-
-                                            </a>
-                                            <div class="button-head">
-                                                <div class="product-action">
-                                                    <a data-toggle="modal" data-target="#{{$product->id}}" title="Quick View" href="#"><i class=" ti-eye"></i><span>Quick Shop</span></a>
-                                                    <a title="Wishlist" href="{{route('add-to-wishlist',$product->slug)}}" ><i class=" ti-heart "></i><span>Add to Wishlist</span></a>
-                                                </div>
-                                                <div class="product-action-2">
-                                                    <a title="Add to cart" href="{{route('add-to-cart',$product->slug)}}">Add to cart</a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="product-content">
-                                            <h3><a href="{{route('product-detail',$product->slug)}}">{{$product->title}}</a></h3>
-                                            <div class="product-price">
-                                                @php
-                                                    $after_discount=($product->price-($product->price*$product->discount)/100);
-                                                @endphp
-                                                <span>${{number_format($after_discount,2)}}</span>
-                                                <del style="padding-left:4%;">${{number_format($product->price,2)}}</del>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                @endforeach
-
-                             <!--/ End Single Tab -->
+    {{-- Hero --}}
+    @if ($banners->isNotEmpty())
+        <section class="container-shop pt-6" aria-roledescription="carousel" aria-label="Highlights">
+            <div x-data="slider({{ $banners->count() }})" @mouseenter="stop()" @mouseleave="start()" class="relative overflow-hidden rounded-3xl bg-stone-100">
+                @foreach ($banners as $banner)
+                    @php $text = trim(preg_replace('/\s+/', ' ', strip_tags(html_entity_decode((string) $banner->description)))); @endphp
+                    <div x-show="active === {{ $loop->index }}" @if (! $loop->first) x-cloak @endif
+                         x-transition:enter="transition duration-700" x-transition:enter-start="opacity-0" x-transition:leave="absolute inset-0 transition duration-700" x-transition:leave-end="opacity-0"
+                         class="grid min-h-[26rem] items-center md:min-h-[32rem] md:grid-cols-2" aria-roledescription="slide" aria-label="{{ $loop->iteration }} of {{ $loop->count }}">
+                        <div class="order-2 px-6 pb-16 sm:px-12 md:order-1 md:py-16 lg:px-16">
+                            <p class="eyebrow">New season</p>
+                            <h1 class="mt-3 text-4xl font-semibold tracking-tight text-stone-900 sm:text-5xl lg:text-6xl">{{ $banner->title }}</h1>
+                            @if ($text)
+                                <p class="mt-4 max-w-md text-lg text-stone-600">{{ \Illuminate\Support\Str::limit($text, 140) }}</p>
                             @endif
-
-                        <!--/ End Single Tab -->
-
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-</div>
-<!-- End Product Area -->
-{{-- @php
-    $featured=DB::table('products')->where('is_featured',1)->where('status','active')->orderBy('id','DESC')->limit(1)->get();
-@endphp --}}
-<!-- Start Midium Banner  -->
-<section class="midium-banner">
-    <div class="container">
-        <div class="row">
-            @if($featured)
-                @foreach($featured as $data)
-                    <!-- Single Banner  -->
-                    <div class="col-lg-6 col-md-6 col-12">
-                        <div class="single-banner">
-                            @php
-                                $photo=explode(',',$data->photo);
-                            @endphp
-                            <img src="{{$photo[0]}}" alt="{{$photo[0]}}">
-                            <div class="content">
-                                <p>{{$data->cat_info['title']}}</p>
-                                <h3>{{$data->title}} <br>Up to<span> {{$data->discount}}%</span></h3>
-                                <a href="{{route('product-detail',$data->slug)}}">Shop Now</a>
+                            <div class="mt-8 flex flex-wrap gap-3">
+                                <a href="{{ route('product-grids') }}" class="btn-primary btn-lg">Shop now <x-icon name="arrow-right" class="size-4" /></a>
+                                @if ($category_lists->isNotEmpty())
+                                    <a href="{{ route('product-cat', $category_lists->first()->slug) }}" class="btn-secondary btn-lg">{{ $category_lists->first()->title }}</a>
+                                @endif
                             </div>
                         </div>
+                        <div class="order-1 h-64 sm:h-80 md:order-2 md:h-full">
+                            <img src="{{ $banner->photo }}" alt="" class="size-full object-cover object-right mix-blend-multiply" @if (! $loop->first) loading="lazy" @endif>
+                        </div>
                     </div>
-                    <!-- /End Single Banner  -->
                 @endforeach
-            @endif
-        </div>
-    </div>
-</section>
-<!-- End Midium Banner -->
 
-<!-- Start Most Popular -->
-<div class="product-area most-popular section">
-    <div class="container">
-        <div class="row">
-            <div class="col-12">
-                <div class="section-title">
-                    <h2>Hot Item</h2>
-                </div>
+                @if ($banners->count() > 1)
+                    <div class="absolute right-6 bottom-6 hidden items-center gap-2 sm:flex">
+                        <button type="button" @click="prev()" class="grid size-10 place-items-center rounded-full bg-white text-stone-700 shadow-sm hover:text-stone-900" aria-label="Previous slide"><x-icon name="chevron-left" class="size-4" /></button>
+                        <button type="button" @click="next()" class="grid size-10 place-items-center rounded-full bg-white text-stone-700 shadow-sm hover:text-stone-900" aria-label="Next slide"><x-icon name="chevron-right" class="size-4" /></button>
+                    </div>
+                    <div class="absolute bottom-7 left-6 flex gap-2 sm:left-12 lg:left-16">
+                        @foreach ($banners as $banner)
+                            <button type="button" @click="go({{ $loop->index }})" class="h-1.5 rounded-full transition-all" :class="active === {{ $loop->index }} ? 'w-8 bg-stone-900' : 'w-3 bg-stone-300'" aria-label="Go to slide {{ $loop->iteration }}"></button>
+                        @endforeach
+                    </div>
+                @endif
             </div>
-        </div>
-        <div class="row">
-            <div class="col-12">
-                <div class="owl-carousel popular-slider">
-                    @foreach($product_lists as $product)
-                        @if($product->condition=='hot')
-                            <!-- Start Single Product -->
-                        <div class="single-product">
-                            <div class="product-img">
-                                <a href="{{route('product-detail',$product->slug)}}">
-                                    @php
-                                        $photo=explode(',',$product->photo);
-                                    // dd($photo);
-                                    @endphp
-                                    <img class="default-img" src="{{$photo[0]}}" alt="{{$photo[0]}}">
-                                    <img class="hover-img" src="{{$photo[0]}}" alt="{{$photo[0]}}">
-                                    {{-- <span class="out-of-stock">Hot</span> --}}
-                                </a>
-                                <div class="button-head">
-                                    <div class="product-action">
-                                        <a data-toggle="modal" data-target="#{{$product->id}}" title="Quick View" href="#"><i class=" ti-eye"></i><span>Quick Shop</span></a>
-                                        <a title="Wishlist" href="{{route('add-to-wishlist',$product->slug)}}" ><i class=" ti-heart "></i><span>Add to Wishlist</span></a>
-                                    </div>
-                                    <div class="product-action-2">
-                                        <a href="{{route('add-to-cart',$product->slug)}}">Add to cart</a>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="product-content">
-                                <h3><a href="{{route('product-detail',$product->slug)}}">{{$product->title}}</a></h3>
-                                <div class="product-price">
-                                    <span class="old">${{number_format($product->price,2)}}</span>
-                                    @php
-                                    $after_discount=($product->price-($product->price*$product->discount)/100)
-                                    @endphp
-                                    <span>${{number_format($after_discount,2)}}</span>
-                                </div>
-                            </div>
+        </section>
+    @endif
+
+    {{-- Shop by category --}}
+    @if ($category_lists->isNotEmpty())
+        <section class="container-shop py-16 sm:py-20">
+            <div class="flex items-end justify-between gap-4">
+                <div>
+                    <p class="eyebrow">Collections</p>
+                    <h2 class="section-title mt-2">Shop by category</h2>
+                </div>
+                <a href="{{ route('product-grids') }}" class="link hidden text-sm sm:inline">View all products</a>
+            </div>
+            <div class="mt-8 grid grid-cols-2 gap-4 sm:gap-6 {{ [1 => 'lg:grid-cols-2', 2 => 'lg:grid-cols-2', 3 => 'lg:grid-cols-3'][$category_lists->count()] ?? 'lg:grid-cols-4' }}">
+                @foreach ($category_lists->take(4) as $category)
+                    <a href="{{ route('product-cat', $category->slug) }}" class="group relative overflow-hidden rounded-2xl bg-stone-100 {{ $loop->first && $category_lists->count() === 3 ? 'col-span-2 lg:col-span-1' : '' }}">
+                        <div class="aspect-[4/3] sm:aspect-[5/4]">
+                            @if ($category->photo)
+                                <img src="{{ $category->photo }}" alt="" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-105">
+                            @endif
                         </div>
-                        <!-- End Single Product -->
-                        @endif
+                        <div class="absolute inset-0 bg-gradient-to-t from-stone-900/60 via-stone-900/0"></div>
+                        <div class="absolute inset-x-0 bottom-0 flex items-center justify-between p-5 text-white">
+                            <span class="text-lg font-semibold">{{ $category->title }}</span>
+                            <span class="grid size-9 place-items-center rounded-full bg-white/20 backdrop-blur transition group-hover:bg-white group-hover:text-stone-900"><x-icon name="arrow-right" class="size-4" /></span>
+                        </div>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    {{-- New arrivals --}}
+    @if ($product_lists->isNotEmpty())
+        <section class="container-shop pb-16 sm:pb-20">
+            <div class="flex items-end justify-between gap-4">
+                <div>
+                    <p class="eyebrow">Just in</p>
+                    <h2 class="section-title mt-2">New arrivals</h2>
+                </div>
+                <a href="{{ route('product-grids') }}" class="link text-sm">Shop all</a>
+            </div>
+            <div class="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+                @foreach ($product_lists as $product)
+                    <x-shop.product-card :product="$product" />
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    {{-- Featured --}}
+    @if ($featured->isNotEmpty())
+        <section class="bg-stone-50 py-16 sm:py-20">
+            <div class="container-shop">
+                <p class="eyebrow">Editor's pick</p>
+                <h2 class="section-title mt-2">Featured</h2>
+                <div class="mt-8 grid gap-6 md:grid-cols-2">
+                    @foreach ($featured as $product)
+                        @php $photo = \Illuminate\Support\Str::before($product->photo, ','); @endphp
+                        <a href="{{ route('product-detail', $product->slug) }}" class="group grid overflow-hidden rounded-2xl bg-white sm:grid-cols-2">
+                            <div class="aspect-[4/3] overflow-hidden bg-stone-100 sm:aspect-auto">
+                                <img src="{{ $photo }}" alt="" loading="lazy" class="size-full object-cover transition duration-500 group-hover:scale-105">
+                            </div>
+                            <div class="flex flex-col justify-center p-6 sm:p-8">
+                                @if ($product->cat_info)
+                                    <p class="text-xs text-stone-500">{{ $product->cat_info->title }}</p>
+                                @endif
+                                <h3 class="mt-1 text-xl font-semibold text-stone-900">{{ $product->title }}</h3>
+                                <x-shop.price :product="$product" class="mt-2" />
+                                @if ($product->summary)
+                                    <p class="mt-3 line-clamp-2 text-sm text-stone-600">{{ strip_tags(html_entity_decode($product->summary)) }}</p>
+                                @endif
+                                <span class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-stone-900">Shop now <x-icon name="arrow-right" class="size-4 transition group-hover:translate-x-1" /></span>
+                            </div>
+                        </a>
                     @endforeach
                 </div>
             </div>
-        </div>
-    </div>
-</div>
-<!-- End Most Popular Area -->
+        </section>
+    @endif
 
-<!-- Start Shop Home List  -->
-<section class="shop-home-list section">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12 col-md-12 col-12">
-                <div class="row">
-                    <div class="col-12">
-                        <div class="shop-section-title">
-                            <h1>Latest Items</h1>
-                        </div>
-                    </div>
-                </div>
-                <div class="row">
-                    @php
-                        $product_lists=DB::table('products')->where('status','active')->orderBy('id','DESC')->limit(6)->get();
-                    @endphp
-                    @foreach($product_lists as $product)
-                        <div class="col-md-4">
-                            <!-- Start Single List  -->
-                            <div class="single-list">
-                                <div class="row">
-                                <div class="col-lg-6 col-md-6 col-12">
-                                    <div class="list-image overlay">
-                                        @php
-                                            $photo=explode(',',$product->photo);
-                                            // dd($photo);
-                                        @endphp
-                                        <img src="{{$photo[0]}}" alt="{{$photo[0]}}">
-                                        <a href="{{route('add-to-cart',$product->slug)}}" class="buy"><i class="fa fa-shopping-bag"></i></a>
-                                    </div>
-                                </div>
-                                <div class="col-lg-6 col-md-6 col-12 no-padding">
-                                    <div class="content">
-                                        <h4 class="title"><a href="#">{{$product->title}}</a></h4>
-                                        <p class="price with-discount">${{number_format($product->discount,2)}}</p>
-                                    </div>
-                                </div>
-                                </div>
-                            </div>
-                            <!-- End Single List  -->
-                        </div>
-                    @endforeach
+    {{-- Why shop with us --}}
+    <section class="container-shop py-14">
+        <ul class="grid gap-6 sm:grid-cols-3">
+            <li class="flex items-start gap-4">
+                <span class="grid size-11 shrink-0 place-items-center rounded-full bg-stone-100"><x-icon name="cash" /></span>
+                <div><p class="font-semibold text-stone-900">Cash on delivery</p><p class="text-sm text-stone-600">Pay when your order arrives{{ Helper::paypalConfigured() ? ', or online with PayPal' : '' }}.</p></div>
+            </li>
+            <li class="flex items-start gap-4">
+                <span class="grid size-11 shrink-0 place-items-center rounded-full bg-stone-100"><x-icon name="truck" /></span>
+                <div><p class="font-semibold text-stone-900">Order tracking</p><p class="text-sm text-stone-600">Follow your order from your account at any time.</p></div>
+            </li>
+            <li class="flex items-start gap-4">
+                <span class="grid size-11 shrink-0 place-items-center rounded-full bg-stone-100"><x-icon name="lock" /></span>
+                <div><p class="font-semibold text-stone-900">Secure checkout</p><p class="text-sm text-stone-600">Your account and payment details stay protected.</p></div>
+            </li>
+        </ul>
+    </section>
 
+    {{-- From the blog --}}
+    @if ($posts->isNotEmpty())
+        <section class="container-shop border-t border-stone-200 py-16 sm:py-20">
+            <div class="flex items-end justify-between gap-4">
+                <div>
+                    <p class="eyebrow">Journal</p>
+                    <h2 class="section-title mt-2">From the blog</h2>
                 </div>
+                <a href="{{ route('blog') }}" class="link text-sm">All posts</a>
             </div>
-        </div>
-    </div>
-</section>
-<!-- End Shop Home List  -->
-
-<!-- Start Shop Blog  -->
-<section class="shop-blog section">
-    <div class="container">
-        <div class="row">
-            <div class="col-12">
-                <div class="section-title">
-                    <h2>From Our Blog</h2>
-                </div>
-            </div>
-        </div>
-        <div class="row">
-            @if($posts)
-                @foreach($posts as $post)
-                    <div class="col-lg-4 col-md-6 col-12">
-                        <!-- Start Single Blog  -->
-                        <div class="shop-single-blog">
-                            <img src="{{$post->photo}}" alt="{{$post->photo}}">
-                            <div class="content">
-                                <p class="date">{{$post->created_at->format('d M , Y. D')}}</p>
-                                <a href="{{route('blog.detail',$post->slug)}}" class="title">{{$post->title}}</a>
-                                <a href="{{route('blog.detail',$post->slug)}}" class="more-btn">Continue Reading</a>
-                            </div>
-                        </div>
-                        <!-- End Single Blog  -->
-                    </div>
+            <div class="mt-8 grid gap-8 md:grid-cols-3">
+                @foreach ($posts as $post)
+                    @include('frontend.partials.post-card', ['post' => $post])
                 @endforeach
-            @endif
-
-        </div>
-    </div>
-</section>
-<!-- End Shop Blog  -->
-
-<!-- Start Shop Services Area -->
-<section class="shop-services section home">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-3 col-md-6 col-12">
-                <!-- Start Single Service -->
-                <div class="single-service">
-                    <i class="ti-rocket"></i>
-                    <h4>Free shiping</h4>
-                    <p>Orders over $100</p>
-                </div>
-                <!-- End Single Service -->
             </div>
-            <div class="col-lg-3 col-md-6 col-12">
-                <!-- Start Single Service -->
-                <div class="single-service">
-                    <i class="ti-reload"></i>
-                    <h4>Free Return</h4>
-                    <p>Within 30 days returns</p>
-                </div>
-                <!-- End Single Service -->
-            </div>
-            <div class="col-lg-3 col-md-6 col-12">
-                <!-- Start Single Service -->
-                <div class="single-service">
-                    <i class="ti-lock"></i>
-                    <h4>Sucure Payment</h4>
-                    <p>100% secure payment</p>
-                </div>
-                <!-- End Single Service -->
-            </div>
-            <div class="col-lg-3 col-md-6 col-12">
-                <!-- Start Single Service -->
-                <div class="single-service">
-                    <i class="ti-tag"></i>
-                    <h4>Best Peice</h4>
-                    <p>Guaranteed price</p>
-                </div>
-                <!-- End Single Service -->
-            </div>
-        </div>
-    </div>
-</section>
-<!-- End Shop Services Area -->
+        </section>
+    @endif
 
-@include('frontend.layouts.newsletter')
-
-<!-- Modal -->
-@if($product_lists)
-    @foreach($product_lists as $key=>$product)
-        <div class="modal fade" id="{{$product->id}}" tabindex="-1" role="dialog">
-                <div class="modal-dialog" role="document">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span class="ti-close" aria-hidden="true"></span></button>
-                        </div>
-                        <div class="modal-body">
-                            <div class="row no-gutters">
-                                <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12">
-                                    <!-- Product Slider -->
-                                        <div class="product-gallery">
-                                            <div class="quickview-slider-active">
-                                                @php
-                                                    $photo=explode(',',$product->photo);
-                                                // dd($photo);
-                                                @endphp
-                                                @foreach($photo as $data)
-                                                    <div class="single-slider">
-                                                        <img src="{{$data}}" alt="{{$data}}">
-                                                    </div>
-                                                @endforeach
-                                            </div>
-                                        </div>
-                                    <!-- End Product slider -->
-                                </div>
-                                <div class="col-lg-6 col-md-12 col-sm-12 col-xs-12">
-                                    <div class="quickview-content">
-                                        <h2>{{$product->title}}</h2>
-                                        <div class="quickview-ratting-review">
-                                            <div class="quickview-ratting-wrap">
-                                                <div class="quickview-ratting">
-                                                    {{-- <i class="yellow fa fa-star"></i>
-                                                    <i class="yellow fa fa-star"></i>
-                                                    <i class="yellow fa fa-star"></i>
-                                                    <i class="yellow fa fa-star"></i>
-                                                    <i class="fa fa-star"></i> --}}
-                                                    @php
-                                                        $rate=DB::table('product_reviews')->where('product_id',$product->id)->avg('rate');
-                                                        $rate_count=DB::table('product_reviews')->where('product_id',$product->id)->count();
-                                                    @endphp
-                                                    @for($i=1; $i<=5; $i++)
-                                                        @if($rate>=$i)
-                                                            <i class="yellow fa fa-star"></i>
-                                                        @else
-                                                        <i class="fa fa-star"></i>
-                                                        @endif
-                                                    @endfor
-                                                </div>
-                                                <a href="#"> ({{$rate_count}} customer review)</a>
-                                            </div>
-                                            <div class="quickview-stock">
-                                                @if($product->stock >0)
-                                                <span><i class="fa fa-check-circle-o"></i> {{$product->stock}} in stock</span>
-                                                @else
-                                                <span><i class="fa fa-times-circle-o text-danger"></i> {{$product->stock}} out stock</span>
-                                                @endif
-                                            </div>
-                                        </div>
-                                        @php
-                                            $after_discount=($product->price-($product->price*$product->discount)/100);
-                                        @endphp
-                                        <h3><small><del class="text-muted">${{number_format($product->price,2)}}</del></small>    ${{number_format($after_discount,2)}}  </h3>
-                                        <div class="quickview-peragraph">
-                                            <p>{!! html_entity_decode($product->summary) !!}</p>
-                                        </div>
-                                        @if($product->size)
-                                            <div class="size">
-                                                <div class="row">
-                                                    <div class="col-lg-6 col-12">
-                                                        <h5 class="title">Size</h5>
-                                                        <select>
-                                                            @php
-                                                            $sizes=explode(',',$product->size);
-                                                            // dd($sizes);
-                                                            @endphp
-                                                            @foreach($sizes as $size)
-                                                                <option>{{$size}}</option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
-                                                    {{-- <div class="col-lg-6 col-12">
-                                                        <h5 class="title">Color</h5>
-                                                        <select>
-                                                            <option selected="selected">orange</option>
-                                                            <option>purple</option>
-                                                            <option>black</option>
-                                                            <option>pink</option>
-                                                        </select>
-                                                    </div> --}}
-                                                </div>
-                                            </div>
-                                        @endif
-                                        <form action="{{route('single-add-to-cart')}}" method="POST" class="mt-4">
-                                            @csrf
-                                            <div class="quantity">
-                                                <!-- Input Order -->
-                                                <div class="input-group">
-                                                    <div class="button minus">
-                                                        <button type="button" class="btn btn-primary btn-number" disabled="disabled" data-type="minus" data-field="quant[1]">
-                                                            <i class="ti-minus"></i>
-                                                        </button>
-                                                    </div>
-													<input type="hidden" name="slug" value="{{$product->slug}}">
-                                                    <input type="text" name="quant[1]" class="input-number"  data-min="1" data-max="1000" value="1">
-                                                    <div class="button plus">
-                                                        <button type="button" class="btn btn-primary btn-number" data-type="plus" data-field="quant[1]">
-                                                            <i class="ti-plus"></i>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <!--/ End Input Order -->
-                                            </div>
-                                            <div class="add-to-cart">
-                                                <button type="submit" class="btn">Add to cart</button>
-                                                <a href="{{route('add-to-wishlist',$product->slug)}}" class="btn min"><i class="ti-heart"></i></a>
-                                            </div>
-                                        </form>
-                                        <div class="default-social">
-                                        <!-- ShareThis BEGIN --><div class="sharethis-inline-share-buttons"></div><!-- ShareThis END -->
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-        </div>
-    @endforeach
-@endif
-<!-- Modal end -->
+    @include('frontend.layouts.newsletter')
 @endsection
-
-@push('styles')
-    <script type='text/javascript' src='https://platform-api.sharethis.com/js/sharethis.js#property=5f2e5abf393162001291e431&product=inline-share-buttons' async='async'></script>
-    <script type='text/javascript' src='https://platform-api.sharethis.com/js/sharethis.js#property=5f2e5abf393162001291e431&product=inline-share-buttons' async='async'></script>
-    <style>
-        /* Banner Sliding */
-        #Gslider .carousel-inner {
-        background: #000000;
-        color:black;
-        }
-
-        #Gslider .carousel-inner{
-        height: 550px;
-        }
-        #Gslider .carousel-inner img{
-            width: 100% !important;
-            opacity: .8;
-        }
-
-        #Gslider .carousel-inner .carousel-caption {
-        bottom: 60%;
-        }
-
-        #Gslider .carousel-inner .carousel-caption h1 {
-        font-size: 50px;
-        font-weight: bold;
-        line-height: 100%;
-        color: #F7941D;
-        }
-
-        #Gslider .carousel-inner .carousel-caption p {
-        font-size: 18px;
-        color: black;
-        margin: 28px 0 28px 0;
-        }
-
-        #Gslider .carousel-indicators {
-        bottom: 70px;
-        }
-    </style>
-@endpush
-
-@push('scripts')
-<script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
-    <script>
-
-        /*==================================================================
-        [ Isotope ]*/
-        var $topeContainer = $('.isotope-grid');
-        var $filter = $('.filter-tope-group');
-
-        // filter items on button click
-        $filter.each(function () {
-            $filter.on('click', 'button', function () {
-                var filterValue = $(this).attr('data-filter');
-                $topeContainer.isotope({filter: filterValue});
-            });
-
-        });
-
-        // init Isotope
-        $(window).on('load', function () {
-            var $grid = $topeContainer.each(function () {
-                $(this).isotope({
-                    itemSelector: '.isotope-item',
-                    layoutMode: 'fitRows',
-                    percentPosition: true,
-                    animationEngine : 'best-available',
-                    masonry: {
-                        columnWidth: '.isotope-item'
-                    }
-                });
-            });
-        });
-
-        var isotopeButton = $('.filter-tope-group button');
-
-        $(isotopeButton).each(function(){
-            $(this).on('click', function(){
-                for(var i=0; i<isotopeButton.length; i++) {
-                    $(isotopeButton[i]).removeClass('how-active1');
-                }
-
-                $(this).addClass('how-active1');
-            });
-        });
-    </script>
-    <script>
-         function cancelFullScreen(el) {
-            var requestMethod = el.cancelFullScreen||el.webkitCancelFullScreen||el.mozCancelFullScreen||el.exitFullscreen;
-            if (requestMethod) { // cancel full screen.
-                requestMethod.call(el);
-            } else if (typeof window.ActiveXObject !== "undefined") { // Older IE.
-                var wscript = new ActiveXObject("WScript.Shell");
-                if (wscript !== null) {
-                    wscript.SendKeys("{F11}");
-                }
-            }
-        }
-
-        function requestFullScreen(el) {
-            // Supports most browsers and their versions.
-            var requestMethod = el.requestFullScreen || el.webkitRequestFullScreen || el.mozRequestFullScreen || el.msRequestFullscreen;
-
-            if (requestMethod) { // Native full screen.
-                requestMethod.call(el);
-            } else if (typeof window.ActiveXObject !== "undefined") { // Older IE.
-                var wscript = new ActiveXObject("WScript.Shell");
-                if (wscript !== null) {
-                    wscript.SendKeys("{F11}");
-                }
-            }
-            return false
-        }
-    </script>
-
-@endpush

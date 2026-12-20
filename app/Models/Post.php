@@ -48,7 +48,19 @@ class Post extends Model
     // }
     public static function getBlogByTag($slug){
         // dd($slug);
-        return Post::where('tags',$slug)->paginate(8);
+        // Tags are stored as a comma-separated list.
+        return Post::where('status', 'active')
+            ->where(function ($q) use ($slug) {
+                $tag = addcslashes((string) $slug, '%_\\');
+                $q->where('tags', $slug)
+                    ->orWhere('tags', 'like', $tag.',%')
+                    ->orWhere('tags', 'like', '%,'.$tag)
+                    ->orWhere('tags', 'like', '%,'.$tag.',%')
+                    ->orWhere('tags', 'like', '%, '.$tag)
+                    ->orWhere('tags', 'like', '%, '.$tag.',%');
+            })
+            ->orderBy('id', 'DESC')
+            ->paginate(8)->withQueryString();
     }
 
     public static function countActivePost(){

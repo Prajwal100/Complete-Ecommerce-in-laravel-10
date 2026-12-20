@@ -52,7 +52,8 @@ class CartQuantityAndTotalsTest extends TestCase
         $product = $this->product(['price' => 100]);
         $this->cartRow($user, $product, 2, ['price' => 0.01, 'amount' => 0.02]); // tampered row
 
-        $this->actingAs($user)->post('/cart/order', $this->address)->assertRedirect(route('home'));
+        $response = $this->actingAs($user)->post('/cart/order', $this->address);
+        $response->assertRedirect(route('user.order.show', \App\Models\Order::latest('id')->value('id')));
 
         $order = Order::firstOrFail();
         $this->assertSame('200.00', (string) $order->sub_total);

@@ -168,7 +168,7 @@ class PaypalController extends Controller
         // Idempotent: a second visit to the return URL changes nothing.
         if ($order->payment_status === 'paid') {
             session()->forget(['paypal_order_id', 'coupon', 'cart']);
-            return redirect()->route('home')->with('success', 'Payment successful! Thank you for your order.');
+            return redirect()->route('user.order.show', $order->id)->with('success', 'Payment successful! Thank you for your order.');
         }
 
         if ($order->status === 'cancel') {
@@ -228,7 +228,7 @@ class PaypalController extends Controller
         OrderController::notifyAdmin($order->fresh());
         session()->forget(['cart', 'coupon', 'paypal_order_id']);
 
-        return redirect()->route('home')->with('success', 'Payment successful! Thank you for your order.');
+        return redirect()->route('user.order.show', $order->id)->with('success', 'Payment successful! Thank you for your order.');
     }
 
     private function unitMatches(array $unit, Order $order, string $currency, string $expected): bool

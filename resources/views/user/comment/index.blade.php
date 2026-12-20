@@ -1,141 +1,58 @@
 @extends('user.layouts.master')
-@section('title','E-SHOP || Comment Page')
+
+@php
+    $comments->getCollection()->loadMissing('post');
+@endphp
+
+@section('title', 'My comments | '.config('app.name'))
+@section('account-title', 'Comments')
+
 @section('main-content')
- <!-- DataTales Example -->
- <div class="card shadow mb-4">
-     <div class="row">
-         <div class="col-md-12">
-            @include('backend.layouts.notification')
-         </div>
-     </div>
-    <div class="card-header py-3">
-      <h6 class="m-0 font-weight-bold text-primary float-left">Comment Lists</h6>
-    </div>
-    <div class="card-body">
-      <div class="table-responsive">
-        @if(count($comments)>0)
-        <table class="table table-bordered" id="order-dataTable" width="100%" cellspacing="0">
-          <thead>
-            <tr>
-              <th>S.N.</th>
-              <th>Author</th>
-              <th>Post Title</th>
-              <th>Message</th>
-              <th>Date</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tfoot>
-            <tr>
-              <th>S.N.</th>
-              <th>Author</th>
-              <th>Post Title</th>
-              <th>Message</th>
-              <th>Date</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </tfoot>
-          <tbody>
-            @foreach($comments as $comment)
-                <tr>
-                    <td>{{$comment->id}}</td>
-                    <td>{{$comment->user_info['name']}}</td>
-                    <td>{{$comment->post->title}}</td>
-                    <td>{{$comment->comment}}</td>
-                    <td>{{$comment->created_at->format('M d D, Y g: i a')}}</td>
-                    <td>
-                        @if($comment->status=='active')
-                          <span class="badge badge-success">{{$comment->status}}</span>
-                        @else
-                          <span class="badge badge-warning">{{$comment->status}}</span>
-                        @endif
-                    </td>
-                    <td>
-                        <a href="{{route('user.post-comment.edit',$comment->id)}}" class="btn btn-primary btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="edit" data-placement="bottom"><i class="fas fa-edit"></i></a>
-                        <form method="POST" action="{{route('user.post-comment.delete',[$comment->id])}}">
-                          @csrf
-                          @method('delete')
-                              <button class="btn btn-danger btn-sm dltBtn" data-id={{$comment->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
+    <h2 class="section-title">Comments</h2>
+    <p class="mt-1 text-sm text-stone-500">Comments you have left on blog posts.</p>
+
+    @if ($comments->isEmpty())
+        <div class="card mt-6">
+            <x-shop.empty-state icon="chat" title="No comments yet" action="Read the blog" :action-url="route('blog')">
+                Comments you leave on blog posts will show up here.
+            </x-shop.empty-state>
+        </div>
+    @else
+        <ul class="mt-6 space-y-4">
+            @foreach ($comments as $comment)
+                @php $post = $comment->post; @endphp
+                <li class="card p-5">
+                    <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                        <div class="min-w-0">
+                            <p class="text-sm text-stone-500">
+                                On
+                                @if ($post)
+                                    <a href="{{ route('blog.detail', $post->slug) }}" class="font-semibold text-stone-900 hover:underline">{{ $post->title }}</a>
+                                @else
+                                    <span class="font-semibold text-stone-500">a post that is no longer available</span>
+                                @endif
+                            </p>
+                            <time datetime="{{ $comment->created_at->toDateString() }}" class="mt-0.5 block text-sm text-stone-500">{{ $comment->created_at->format('M j, Y') }}</time>
+                        </div>
+                        @include('user.partials.publish-status', ['status' => $comment->status])
+                    </div>
+
+                    <p class="mt-3 text-sm leading-6 whitespace-pre-line text-stone-600">{{ $comment->comment }}</p>
+
+                    <div class="mt-4 flex flex-wrap items-center gap-2">
+                        <a href="{{ route('user.post-comment.edit', $comment->id) }}" class="btn-secondary"><x-icon name="pencil" class="size-4" />Edit<span class="sr-only"> comment on {{ $post?->title ?? 'this post' }}</span></a>
+                        <form method="POST" action="{{ route('user.post-comment.delete', $comment->id) }}" x-data @submit="if (! confirm('Delete this comment? This cannot be undone.')) $event.preventDefault()">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn text-stone-600 hover:bg-red-50 hover:text-red-700"><x-icon name="trash" class="size-4" />Delete<span class="sr-only"> comment on {{ $post?->title ?? 'this post' }}</span></button>
                         </form>
-                    </td>
-                </tr>
+                    </div>
+                </li>
             @endforeach
-          </tbody>
-        </table>
-        <span style="float:right">{{$comments->links()}}</span>
-        @else
-          <h6 class="text-center">No post comments found!!!</h6>
-        @endif
-      </div>
-    </div>
-</div>
+        </ul>
+
+        <div class="mt-6">
+            {{ $comments->links('frontend.partials.pagination') }}
+        </div>
+    @endif
 @endsection
-
-@push('styles')
-  <link href="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.css')}}" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/1.1.3/sweetalert.min.css" />
-  <style>
-      div.dataTables_wrapper div.dataTables_paginate{
-          display: none;
-      }
-  </style>
-@endpush
-
-@push('scripts')
-
-  <!-- Page level plugins -->
-  <script src="{{asset('backend/vendor/datatables/jquery.dataTables.min.js')}}"></script>
-  <script src="{{asset('backend/vendor/datatables/dataTables.bootstrap4.min.js')}}"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/sweetalert/2.1.2/sweetalert.min.js"></script>
-
-  <!-- Page level custom scripts -->
-  <script src="{{asset('backend/js/demo/datatables-demo.js')}}"></script>
-  <script>
-
-      $('#order-dataTable').DataTable( {
-            "columnDefs":[
-                {
-                    "orderable":false,
-                    "targets":[5,6]
-                }
-            ]
-        } );
-
-        // Sweet alert
-
-        function deleteData(id){
-
-        }
-  </script>
-  <script>
-      $(document).ready(function(){
-        $.ajaxSetup({
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            }
-        });
-          $('.dltBtn').click(function(e){
-            var form=$(this).closest('form');
-              var dataID=$(this).data('id');
-              // alert(dataID);
-              e.preventDefault();
-              swal({
-                    title: "Are you sure?",
-                    text: "Once deleted, you will not be able to recover this data!",
-                    icon: "warning",
-                    buttons: true,
-                    dangerMode: true,
-                })
-                .then((willDelete) => {
-                    if (willDelete) {
-                       form.submit();
-                    } else {
-                        swal("Your data is safe!");
-                    }
-                });
-          })
-      })
-  </script>
-@endpush

@@ -25,11 +25,11 @@ class FrontendController extends Controller
     }
 
     public function home(){
-        $featured=Product::where('status','active')->where('is_featured',1)->orderBy('price','DESC')->limit(2)->get();
-        $posts=Post::where('status','active')->orderBy('id','DESC')->limit(3)->get();
+        $featured=Product::with('cat_info')->where('status','active')->where('is_featured',1)->orderBy('price','DESC')->limit(2)->get();
+        $posts=Post::with('cat_info')->where('status','active')->orderBy('id','DESC')->limit(3)->get();
         $banners=Banner::where('status','active')->limit(3)->orderBy('id','DESC')->get();
         // return $banner;
-        $products=Product::where('status','active')->orderBy('id','DESC')->limit(8)->get();
+        $products=Product::with('cat_info')->where('status','active')->orderBy('id','DESC')->limit(8)->get();
         $category=Category::where('status','active')->where('is_parent',1)->orderBy('title','ASC')->get();
         // return $category;
         return view('frontend.index')
@@ -49,182 +49,127 @@ class FrontendController extends Controller
     }
 
     public function productDetail($slug){
-        $product_detail= Product::getProductBySlug($slug);
-        // dd($product_detail);
+        $product_detail = Product::with(['cat_info', 'sub_cat_info', 'brand', 'getReview'])
+            ->where('slug', $slug)->where('status', 'active')->firstOrFail();
         return view('frontend.pages.product_detail')->with('product_detail',$product_detail);
     }
 
     public function productGrids(Request $request){
-        $products = Product::query();
-        
-        if ($request->filled('category')) {
-            $slug = explode(',', $request->input('category'));
-            $cat_ids = Category::select('id')->whereIn('slug', $slug)->pluck('id')->toArray();
-            $products->whereIn('cat_id', $cat_ids);
-        }
-        
-        if ($request->filled('brand')) {
-            $slugs = explode(',', $request->input('brand'));
-            $brand_ids = Brand::select('id')->whereIn('slug', $slugs)->pluck('id')->toArray();
-            $products->whereIn('brand_id', $brand_ids);
-        }
-        
-        if ($request->filled('sortBy')) {
-            if ($request->input('sortBy') == 'title') {
-                $products = $products->where('status', 'active')->orderBy('title', 'ASC');
-            }
-            if ($request->input('sortBy') == 'price') {
-                $products = $products->orderBy('price', 'ASC');
-            }
-        }
-
-        if ($request->filled('price')) {
-            $price = explode('-', $request->input('price'));
-            if (count($price) == 2 && is_numeric($price[0]) && is_numeric($price[1])) {
-                $products->whereBetween('price', [(float)$price[0], (float)$price[1]]);
-            }
-        }
-
-        $recent_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
-        
-        $perPage = $request->input('show', 9);
-        $perPage = in_array($perPage, [9, 15, 21, 30]) ? (int)$perPage : 9;
-        
-        $products = $products->where('status', 'active')->paginate($perPage);
-      
-        return view('frontend.pages.product-grids')
-            ->with('products', $products)
-            ->with('recent_products', $recent_products);
+        return $this->shop($request, 'grid');
     }
+
     public function productLists(Request $request){
-        $products = Product::query();
-        
-        if ($request->filled('category')) {
-            $slug = explode(',', $request->input('category'));
-            $cat_ids = Category::select('id')->whereIn('slug', $slug)->pluck('id')->toArray();
-            $products->whereIn('cat_id', $cat_ids);
-        }
-        
-        if ($request->filled('brand')) {
-            $slugs = explode(',', $request->input('brand'));
-            $brand_ids = Brand::select('id')->whereIn('slug', $slugs)->pluck('id')->toArray();
-            $products->whereIn('brand_id', $brand_ids);
-        }
-        
-        if ($request->filled('sortBy')) {
-            if ($request->input('sortBy') == 'title') {
-                $products = $products->where('status', 'active')->orderBy('title', 'ASC');
-            }
-            if ($request->input('sortBy') == 'price') {
-                $products = $products->orderBy('price', 'ASC');
-            }
-        }
-
-        if ($request->filled('price')) {
-            $price = explode('-', $request->input('price'));
-            if (count($price) == 2 && is_numeric($price[0]) && is_numeric($price[1])) {
-                $products->whereBetween('price', [(float)$price[0], (float)$price[1]]);
-            }
-        }
-
-        $recent_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
-        
-        $perPage = $request->input('show', 6);
-        $perPage = in_array($perPage, [6, 9, 15, 21, 30]) ? (int)$perPage : 6;
-        
-        $products = $products->where('status', 'active')->paginate($perPage);
-
-      
-        return view('frontend.pages.product-lists')->with('products',$products)->with('recent_products',$recent_products);
+        return $this->shop($request, 'list');
     }
+
+    // Old filter form (POST). The new shop page filters with a plain GET form;
+    // this turns old-style requests into the same query string.
     public function productFilter(Request $request){
-            $data= $request->all();
-            // return $data;
-            $showURL="";
-            if(!empty($data['show'])){
-                $showURL .='&show='.$data['show'];
-            }
+        $query = array_filter([
+            'category' => implode(',', (array) $request->input('category', [])),
+            'brand' => implode(',', (array) $request->input('brand', [])),
+            'price' => $request->input('price_range'),
+            'show' => $request->input('show'),
+            'sortBy' => $request->input('sortBy'),
+        ], 'filled');
 
-            $sortByURL='';
-            if(!empty($data['sortBy'])){
-                $sortByURL .='&sortBy='.$data['sortBy'];
-            }
-
-            $catURL="";
-            if(!empty($data['category'])){
-                foreach($data['category'] as $category){
-                    if(empty($catURL)){
-                        $catURL .='&category='.$category;
-                    }
-                    else{
-                        $catURL .=','.$category;
-                    }
-                }
-            }
-
-            $brandURL="";
-            if(!empty($data['brand'])){
-                foreach($data['brand'] as $brand){
-                    if(empty($brandURL)){
-                        $brandURL .='&brand='.$brand;
-                    }
-                    else{
-                        $brandURL .=','.$brand;
-                    }
-                }
-            }
-            // return $brandURL;
-
-            $priceRangeURL="";
-            if(!empty($data['price_range'])){
-                $priceRangeURL .='&price='.$data['price_range'];
-            }
-            if(request()->is('e-shop.loc/product-grids')){
-                return redirect()->route('product-grids',$catURL.$brandURL.$priceRangeURL.$showURL.$sortByURL);
-            }
-            else{
-                return redirect()->route('product-lists',$catURL.$brandURL.$priceRangeURL.$showURL.$sortByURL);
-            }
+        return redirect()->route('product-grids', $query);
     }
+
     public function productSearch(Request $request){
-        $recent_products=Product::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        $products=Product::orwhere('title','like','%'.$request->search.'%')
-                    ->orwhere('slug','like','%'.$request->search.'%')
-                    ->orwhere('description','like','%'.$request->search.'%')
-                    ->orwhere('summary','like','%'.$request->search.'%')
-                    ->orwhere('price','like','%'.$request->search.'%')
-                    ->orderBy('id','DESC')
-                    ->paginate('9');
-        return view('frontend.pages.product-grids')->with('products',$products)->with('recent_products',$recent_products);
+        return $this->shop($request, 'grid');
     }
 
     // Category, sub-category and brand pages: paginated (they used to load
     // every product at once, which made big shops slow, issue #104).
     public function productBrand(Request $request){
         $brand = Brand::where('slug', $request->slug)->firstOrFail();
-        return $this->productListing($request, Product::where('brand_id', $brand->id));
+        return $this->shop($request, 'grid', fn ($query) => $query->where('brand_id', $brand->id), $brand->title);
     }
     public function productCat(Request $request){
         $category = Category::where('slug', $request->slug)->firstOrFail();
-        return $this->productListing($request, Product::where('cat_id', $category->id));
+        return $this->shop($request, 'grid', fn ($query) => $query->where('cat_id', $category->id), $category->title, $category);
     }
     public function productSubCat(Request $request){
+        $parent = Category::where('slug', $request->slug)->firstOrFail();
         $category = Category::where('slug', $request->sub_slug)->firstOrFail();
-        return $this->productListing($request, Product::where('child_cat_id', $category->id));
+        return $this->shop($request, 'grid', fn ($query) => $query->where('child_cat_id', $category->id), $category->title, $parent);
     }
 
-    private function productListing(Request $request, $query)
+    /**
+     * Every product listing (shop, search, category, sub-category, brand) uses this.
+     * Filters come from the query string, as comma lists or arrays:
+     * ?category=a,b&brand=c&price=10-50&sortBy=price_asc&show=12&search=shirt&view=list
+     */
+    private function shop(Request $request, string $defaultView, ?\Closure $scope = null, ?string $heading = null, ?Category $category = null)
     {
-        $grid = $request->query('view') === 'grid';
-        $perPage = (int) $request->input('show', $grid ? 9 : 6);
-        $perPage = in_array($perPage, [6, 9, 15, 21, 30], true) ? $perPage : ($grid ? 9 : 6);
+        $list = fn (string $key) => array_values(array_filter(array_map('trim',
+            is_array($request->input($key)) ? $request->input($key) : explode(',', (string) $request->input($key))
+        ), 'strlen'));
 
-        $products = $query->where('status', 'active')->orderBy('id', 'DESC')->paginate($perPage)->withQueryString();
+        $query = Product::with('cat_info')->where('status', 'active');
+
+        if ($scope) {
+            $scope($query);
+        }
+
+        $search = trim((string) $request->input('search'));
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $like = '%'.addcslashes($search, '%_\\').'%';
+                $q->where('title', 'like', $like)
+                    ->orWhere('summary', 'like', $like)
+                    ->orWhere('description', 'like', $like);
+            });
+        }
+
+        if ($categories = $list('category')) {
+            $query->whereIn('cat_id', Category::whereIn('slug', $categories)->pluck('id'));
+        }
+
+        if ($brands = $list('brand')) {
+            $query->whereIn('brand_id', Brand::whereIn('slug', $brands)->pluck('id'));
+        }
+
+        $min = $request->input('min_price', Str::before((string) $request->input('price'), '-'));
+        $max = $request->input('max_price', Str::contains((string) $request->input('price'), '-') ? Str::after((string) $request->input('price'), '-') : null);
+        if (is_numeric($min)) {
+            $query->where('price', '>=', (float) $min);
+        }
+        if (is_numeric($max)) {
+            $query->where('price', '<=', (float) $max);
+        }
+
+        $sort = (string) $request->input('sortBy', 'newest');
+        match ($sort) {
+            'price', 'price_asc' => $query->orderBy('price'),
+            'price_desc' => $query->orderByDesc('price'),
+            'title' => $query->orderBy('title'),
+            default => $query->orderByDesc('id'),
+        };
+
+        $view = in_array($request->query('view'), ['grid', 'list'], true) ? $request->query('view') : $defaultView;
+        $perPage = (int) $request->input('show', $view === 'grid' ? 12 : 6);
+        $perPage = in_array($perPage, [6, 9, 12, 15, 21, 24, 30], true) ? $perPage : ($view === 'grid' ? 12 : 6);
+
+        $products = $query->paginate($perPage)->withQueryString();
         $recent_products = Product::where('status', 'active')->orderBy('id', 'DESC')->limit(3)->get();
 
-        return view($grid ? 'frontend.pages.product-grids' : 'frontend.pages.product-lists')
-            ->with('products', $products)
-            ->with('recent_products', $recent_products);
+        return view($view === 'grid' ? 'frontend.pages.product-grids' : 'frontend.pages.product-lists', [
+            'products' => $products,
+            'recent_products' => $recent_products,
+            'heading' => $heading ?? ($search !== '' ? 'Results for “'.$search.'”' : 'Shop'),
+            'currentCategory' => $category,
+            'filters' => [
+                'category' => $categories,
+                'brand' => $brands,
+                'min_price' => is_numeric($min) ? $min : null,
+                'max_price' => is_numeric($max) ? $max : null,
+                'sortBy' => $sort,
+                'search' => $search,
+            ],
+            'layout' => $view,
+        ]);
     }
 
     public function blog(Request $request){
@@ -254,7 +199,7 @@ class FrontendController extends Controller
     }
 
     public function blogDetail($slug){
-        $post=Post::getPostBySlug($slug);
+        $post=Post::getPostBySlug($slug) ?? abort(404);
         $rcnt_post=Post::where('status','active')->orderBy('id','DESC')->limit(3)->get();
         // return $post;
         return view('frontend.pages.blog-detail')->with('post',$post)->with('recent_posts',$rcnt_post);
@@ -263,13 +208,15 @@ class FrontendController extends Controller
     public function blogSearch(Request $request){
         // return $request->all();
         $rcnt_post=Post::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        $posts=Post::orwhere('title','like','%'.$request->search.'%')
-            ->orwhere('quote','like','%'.$request->search.'%')
-            ->orwhere('summary','like','%'.$request->search.'%')
-            ->orwhere('description','like','%'.$request->search.'%')
-            ->orwhere('slug','like','%'.$request->search.'%')
-            ->orderBy('id','DESC')
-            ->paginate(8);
+        $search = trim((string) $request->input('search'));
+        $like = '%'.addcslashes($search, '%_\\').'%';
+        $posts = Post::where('status', 'active')
+            ->where(fn ($q) => $q->where('title', 'like', $like)
+                ->orWhere('quote', 'like', $like)
+                ->orWhere('summary', 'like', $like)
+                ->orWhere('description', 'like', $like))
+            ->orderBy('id', 'DESC')
+            ->paginate(8)->withQueryString();
         return view('frontend.pages.blog')->with('posts',$posts)->with('recent_posts',$rcnt_post);
     }
 
@@ -305,9 +252,10 @@ class FrontendController extends Controller
     }
 
     public function blogByCategory(Request $request){
-        $post=PostCategory::getBlogByCategory($request->slug);
+        $category = PostCategory::where('slug', $request->slug)->firstOrFail();
+        $posts = Post::where('post_cat_id', $category->id)->where('status', 'active')->orderBy('id', 'DESC')->paginate(9)->withQueryString();
         $rcnt_post=Post::where('status','active')->orderBy('id','DESC')->limit(3)->get();
-        return view('frontend.pages.blog')->with('posts',$post->post)->with('recent_posts',$rcnt_post);
+        return view('frontend.pages.blog')->with('posts',$posts)->with('recent_posts',$rcnt_post);
     }
 
     public function blogByTag(Request $request){

@@ -13,13 +13,13 @@ class CatalogPagesTest extends TestCase
 
     public function test_category_page_is_paginated_with_links(): void
     {
-        for ($i = 1; $i <= 8; $i++) {
+        for ($i = 1; $i <= 14; $i++) {
             $this->product(['title' => "Item {$i}"]);
         }
         $category = Category::firstOrFail();
 
         $first = $this->get("/product-cat/{$category->slug}")->assertOk();
-        $this->assertCount(6, $first->viewData('products'));
+        $this->assertCount(12, $first->viewData('products'));
         $first->assertSee('page=2', false);
 
         $this->assertCount(2, $this->get("/product-cat/{$category->slug}?page=2")->viewData('products'));

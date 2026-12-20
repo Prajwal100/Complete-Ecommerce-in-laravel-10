@@ -133,6 +133,14 @@ class CartController extends Controller
         return back()->with('success', 'Cart successfully updated!');
     }
 
+    public function cart()
+    {
+        $totals = CartTotals::forUser(auth()->id());
+        $totals->syncCartRows();
+
+        return view('frontend.pages.cart', compact('totals'));
+    }
+
     public function checkout(Request $request)
     {
         $user = auth()->user();

@@ -40,5 +40,16 @@ jobs:
       - name: Check for known vulnerabilities
         run: composer audit --locked
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build storefront assets
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
+          npm run build
+
       - name: Run tests
         run: php artisan test

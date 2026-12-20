@@ -1,65 +1,49 @@
-@extends('layouts.app')
+@extends('frontend.layouts.master')
 
-@section('content')
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-header">{{ __('Reset Password') }}</div>
+@section('title', 'Choose a new password | '.config('app.name'))
 
-                <div class="card-body">
-                    <form method="POST" action="{{ route('password.update') }}">
-                        @csrf
+@section('meta')
+    <meta name="robots" content="noindex">
+@endsection
 
-                        <input type="hidden" name="token" value="{{ $token }}">
+@section('main-content')
+    <div class="bg-stone-50 py-14 sm:py-20">
+        <div class="mx-auto w-full max-w-md px-4">
+            <div class="card p-6 shadow-sm sm:p-10">
+                <span class="mx-auto grid size-12 place-items-center rounded-full bg-stone-100 text-stone-600"><x-icon name="lock" class="size-6" /></span>
+                <h1 class="mt-5 text-center text-2xl font-semibold tracking-tight text-stone-900">Choose a new password</h1>
+                <p class="mt-2 text-center text-sm text-stone-600">Enter your email and the new password you'd like to use.</p>
 
-                        <div class="form-group row">
-                            <label for="email" class="col-md-4 col-form-label text-md-right">{{ __('E-Mail Address') }}</label>
+                <form method="POST" action="{{ route('password.update') }}" class="mt-8 space-y-5">
+                    @csrf
+                    <input type="hidden" name="token" value="{{ $token }}">
 
-                            <div class="col-md-6">
-                                <input id="email" type="email" class="form-control @error('email') is-invalid @enderror" name="email" value="{{ $email ?? old('email') }}" required autocomplete="email" autofocus>
+                    <div>
+                        <label for="email" class="label">Email</label>
+                        <input id="email" type="email" name="email" value="{{ $email ?? old('email') }}" required autocomplete="email" autofocus
+                            class="input" @error('email') aria-invalid="true" aria-describedby="email-error" @enderror>
+                        @error('email')<p id="email-error" class="input-error">{{ $message }}</p>@enderror
+                    </div>
 
-                                @error('email')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
+                    <div>
+                        <label for="password" class="label">New password</label>
+                        <input id="password" type="password" name="password" required autocomplete="new-password"
+                            class="input" @error('password') aria-invalid="true" aria-describedby="password-error" @enderror>
+                        @error('password')<p id="password-error" class="input-error">{{ $message }}</p>@enderror
+                    </div>
 
-                        <div class="form-group row">
-                            <label for="password" class="col-md-4 col-form-label text-md-right">{{ __('Password') }}</label>
+                    <div>
+                        <label for="password-confirm" class="label">Confirm new password</label>
+                        <input id="password-confirm" type="password" name="password_confirmation" required autocomplete="new-password" class="input">
+                    </div>
 
-                            <div class="col-md-6">
-                                <input id="password" type="password" class="form-control @error('password') is-invalid @enderror" name="password" required autocomplete="new-password">
-
-                                @error('password')
-                                    <span class="invalid-feedback" role="alert">
-                                        <strong>{{ $message }}</strong>
-                                    </span>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="form-group row">
-                            <label for="password-confirm" class="col-md-4 col-form-label text-md-right">{{ __('Confirm Password') }}</label>
-
-                            <div class="col-md-6">
-                                <input id="password-confirm" type="password" class="form-control" name="password_confirmation" required autocomplete="new-password">
-                            </div>
-                        </div>
-
-                        <div class="form-group row mb-0">
-                            <div class="col-md-6 offset-md-4">
-                                <button type="submit" class="btn btn-primary">
-                                    {{ __('Reset Password') }}
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
+                    <button type="submit" class="btn-primary btn-lg w-full">Reset password</button>
+                </form>
             </div>
+
+            <p class="mt-6 text-center text-sm text-stone-600">
+                <a href="{{ route('login.form') }}" class="link">Back to sign in</a>
+            </p>
         </div>
     </div>
-</div>
 @endsection

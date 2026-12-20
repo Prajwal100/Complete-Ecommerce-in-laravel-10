@@ -1,39 +1,37 @@
 @extends('frontend.layouts.master')
 
-@section('title','E-SHOP || Order Track Page')
+@section('title', 'Track your order | '.config('app.name'))
+
+@section('meta')
+    <meta name="robots" content="noindex">
+@endsection
 
 @section('main-content')
-    <!-- Breadcrumbs -->
-    <div class="breadcrumbs">
-        <div class="container">
-            <div class="row">
-                <div class="col-12">
-                    <div class="bread-inner">
-                        <ul class="bread-list">
-                            <li><a href="{{route('home')}}">Home<i class="ti-arrow-right"></i></a></li>
-                            <li class="active"><a href="javascript:void(0);">Order Track</a></li>
-                        </ul>
-                    </div>
-                </div>
+    <x-shop.page-header title="Track your order" :crumbs="['Track order' => null]" />
+
+    <div class="container-shop py-12 sm:py-16">
+        <div class="mx-auto max-w-lg">
+            <div class="card p-6 sm:p-8">
+                <span class="grid size-12 place-items-center rounded-full bg-stone-100 text-stone-600"><x-icon name="truck" class="size-6" /></span>
+                <h2 class="mt-5 text-lg font-semibold text-stone-900">Where is my order?</h2>
+                <p class="mt-2 text-sm leading-6 text-stone-600">Enter the order number from your receipt or confirmation email to see its status.</p>
+
+                <form action="{{ route('product.track.order') }}" method="POST" class="mt-6">
+                    @csrf
+                    <label for="order_number" class="label">Order number</label>
+                    <input id="order_number" name="order_number" type="text" value="{{ old('order_number') }}" required maxlength="255" autocomplete="off"
+                        placeholder="e.g. ORD-XXXXXXXXXX" class="input" @error('order_number') aria-invalid="true" aria-describedby="order_number-error" @enderror>
+                    @error('order_number')<p id="order_number-error" class="input-error">{{ $message }}</p>@enderror
+
+                    <button type="submit" class="btn-primary btn-lg mt-6 w-full">Track order</button>
+                </form>
             </div>
+
+            @if (Route::has('user.order.index'))
+                <p class="mt-6 text-center text-sm text-stone-600">
+                    Looking for something else? <a href="{{ route('user.order.index') }}" class="link">See all your orders</a>
+                </p>
+            @endif
         </div>
     </div>
-    <!-- End Breadcrumbs -->
-<section class="tracking_box_area section_gap py-5">
-    <div class="container">
-        <div class="tracking_box_inner">
-            <p>To track your order please enter your Order ID in the box below and press the "Track" button. This was given
-                to you on your receipt and in the confirmation email you should have received.</p>
-            <form class="row tracking_form my-4" action="{{route('product.track.order')}}" method="post" novalidate="novalidate">
-              @csrf
-                <div class="col-md-8 form-group">
-                    <input type="text" class="form-control p-2"  name="order_number" placeholder="Enter your order number">
-                </div>
-                <div class="col-md-8 form-group">
-                    <button type="submit" value="submit" class="btn submit_btn">Track Order</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</section>
 @endsection

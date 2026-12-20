@@ -128,8 +128,8 @@ class OrderController extends Controller
             session()->forget('coupon');
             self::notifyAdmin($order);
 
-            return redirect()->route('home')
-                ->with('success', 'Your product successfully placed in order');
+            return redirect()->route('user.order.show', $order->id)
+                ->with('success', 'Thank you! Your order '.$order->order_number.' has been placed. We will contact you about delivery.');
         }
 
         // PayPal: cart rows are linked only after the payment is captured.

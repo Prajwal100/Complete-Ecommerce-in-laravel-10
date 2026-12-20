@@ -1,163 +1,103 @@
 @extends('user.layouts.master')
 
+@php
+    $user = auth()->user();
+    $firstName = \Illuminate\Support\Str::before(trim($user->name), ' ') ?: $user->name;
+    $recentOrders = \App\Models\Order::where('user_id', $user->id)->latest('id')->take(3)->get();
+    $stats = [
+        ['label' => 'Orders', 'icon' => 'bag', 'url' => route('user.order.index'), 'count' => \App\Models\Order::where('user_id', $user->id)->count()],
+        ['label' => 'Reviews', 'icon' => 'star', 'url' => route('user.productreview.index'), 'count' => \App\Models\ProductReview::where('user_id', $user->id)->count()],
+        ['label' => 'Comments', 'icon' => 'chat', 'url' => route('user.post-comment.index'), 'count' => \App\Models\PostComment::where('user_id', $user->id)->count()],
+    ];
+@endphp
+
+@section('title', 'My account | '.config('app.name'))
+
 @section('main-content')
-<div class="container-fluid">
-    @include('user.layouts.notification')
-    <!-- Page Heading -->
-    <div class="d-sm-flex align-items-center justify-content-between mb-4">
-      <h1 class="h3 mb-0 text-gray-800">Dashboard</h1>
-    </div>
+    <div class="space-y-10">
+        <section aria-labelledby="greeting">
+            <h2 id="greeting" class="section-title">Hello, {{ $firstName }}</h2>
+            <p class="mt-2 text-stone-600">Track your orders, manage your reviews and keep your details up to date.</p>
 
-    <!-- Content Row -->
-    {{-- <div class="row">
+            <ul class="mt-6 grid gap-4 sm:grid-cols-3">
+                @foreach ($stats as $stat)
+                    <li>
+                        <a href="{{ $stat['url'] }}" class="card group flex items-center gap-4 p-5 transition hover:border-stone-400">
+                            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-stone-100 text-stone-600 transition group-hover:bg-ink group-hover:text-white">
+                                <x-icon :name="$stat['icon']" class="size-5" />
+                            </span>
+                            <span>
+                                <span class="block text-2xl font-semibold tracking-tight text-stone-900">{{ $stat['count'] }}</span>
+                                <span class="block text-sm text-stone-500">{{ $stat['label'] }}</span>
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
 
-      <!-- Category -->
-      <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card border-left-primary shadow h-100 py-2">
-          <div class="card-body">
-            <div class="row no-gutters align-items-center">
-              <div class="col mr-2">
-                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Category</div>
-                <div class="h5 mb-0 font-weight-bold text-gray-800">{{\App\Models\Category::countActiveCategory()}}</div>
-              </div>
-              <div class="col-auto">
-                <i class="fas fa-sitemap fa-2x text-gray-300"></i>
-              </div>
+        <section aria-labelledby="recent-orders">
+            <div class="flex items-end justify-between gap-4">
+                <h2 id="recent-orders" class="text-lg font-semibold text-stone-900">Recent orders</h2>
+                @if ($recentOrders->isNotEmpty())
+                    <a href="{{ route('user.order.index') }}" class="link text-sm">View all</a>
+                @endif
             </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- Products -->
-      <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card border-left-success shadow h-100 py-2">
-          <div class="card-body">
-            <div class="row no-gutters align-items-center">
-              <div class="col mr-2">
-                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Products</div>
-                <div class="h5 mb-0 font-weight-bold text-gray-800">{{\App\Models\Product::countActiveProduct()}}</div>
-              </div>
-              <div class="col-auto">
-                <i class="fas fa-cubes fa-2x text-gray-300"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Order -->
-      <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card border-left-info shadow h-100 py-2">
-          <div class="card-body">
-            <div class="row no-gutters align-items-center">
-              <div class="col mr-2">
-                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Order</div>
-                <div class="row no-gutters align-items-center">
-                  <div class="col-auto">
-                    <div class="h5 mb-0 mr-3 font-weight-bold text-gray-800">{{\App\Models\Order::countActiveOrder()}}</div>
-                  </div>
-                  
+            @if ($recentOrders->isEmpty())
+                <div class="card mt-4">
+                    <x-shop.empty-state icon="bag" title="No orders yet" action="Start shopping" :action-url="route('product-grids')" class="py-12">
+                        When you place an order it will show up here.
+                    </x-shop.empty-state>
                 </div>
-              </div>
-              <div class="col-auto">
-                <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+            @else
+                <ul class="card mt-4 divide-y divide-stone-200">
+                    @foreach ($recentOrders as $order)
+                        <li class="flex flex-wrap items-center gap-x-6 gap-y-2 p-4 sm:p-5">
+                            <div class="min-w-0 flex-1">
+                                <a href="{{ route('user.order.show', $order->id) }}" class="font-semibold text-stone-900 hover:underline">{{ $order->order_number }}</a>
+                                <p class="text-sm text-stone-500">
+                                    <time datetime="{{ $order->created_at->toDateString() }}">{{ $order->created_at->format('M j, Y') }}</time>
+                                    · {{ $order->quantity }} {{ \Illuminate\Support\Str::plural('item', (int) $order->quantity) }}
+                                </p>
+                            </div>
+                            @include('user.partials.order-status', ['status' => $order->status])
+                            <p class="w-24 text-right font-semibold text-stone-900">${{ number_format((float) $order->total_amount, 2) }}</p>
+                            <a href="{{ route('user.order.show', $order->id) }}" class="grid size-9 place-items-center rounded-full text-stone-500 hover:bg-stone-100 hover:text-stone-900">
+                                <x-icon name="chevron-right" class="size-4" />
+                                <span class="sr-only">View order {{ $order->order_number }}</span>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
 
-      <!--Posts-->
-      <div class="col-xl-3 col-md-6 mb-4">
-        <div class="card border-left-warning shadow h-100 py-2">
-          <div class="card-body">
-            <div class="row no-gutters align-items-center">
-              <div class="col mr-2">
-                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Post</div>
-                <div class="h5 mb-0 font-weight-bold text-gray-800">{{\App\Models\Post::countActivePost()}}</div>
-              </div>
-              <div class="col-auto">
-                <i class="fas fa-folder fa-2x text-gray-300"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div> --}}
-
-    <!-- Content Row -->
-
-    <div class="row">
-      @php
-          $orders=DB::table('orders')->where('user_id',auth()->user()->id)->paginate(10);
-      @endphp
-      <!-- Order -->
-      <div class="col-xl-12 col-lg-12">
-        <table class="table table-bordered" id="order-dataTable" width="100%" cellspacing="0">
-          <thead>
-            <tr>
-              <th>S.N.</th>
-              <th>Order No.</th>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Quantity</th>
-              <th>Total Amount</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tfoot>
-            <tr>
-              <th>S.N.</th>
-              <th>Order No.</th>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Quantity</th>
-              <th>Total Amount</th>
-              <th>Status</th>
-              <th>Action</th>
-              </tr>
-          </tfoot>
-          <tbody>
-            @if(count($orders)>0)
-              @foreach($orders as $order)   
-                <tr>
-                    <td>{{$order->id}}</td>
-                    <td>{{$order->order_number}}</td>
-                    <td>{{$order->first_name}} {{$order->last_name}}</td>
-                    <td>{{$order->email}}</td>
-                    <td>{{$order->quantity}}</td>
-                    <td>${{number_format($order->total_amount,2)}}</td>
-                    <td>
-                        @if($order->status=='new')
-                          <span class="badge badge-primary">{{$order->status}}</span>
-                        @elseif($order->status=='process')
-                          <span class="badge badge-warning">{{$order->status}}</span>
-                        @elseif($order->status=='delivered')
-                          <span class="badge badge-success">{{$order->status}}</span>
-                        @else
-                          <span class="badge badge-danger">{{$order->status}}</span>
-                        @endif
-                    </td>
-                    <td>
-                        <a href="{{route('user.order.show',$order->id)}}" class="btn btn-warning btn-sm float-left mr-1" style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" title="view" data-placement="bottom"><i class="fas fa-eye"></i></a>
-                        <form method="POST" action="{{route('user.order.delete',[$order->id])}}">
-                          @csrf 
-                          @method('delete')
-                              <button class="btn btn-danger btn-sm dltBtn" data-id={{$order->id}} style="height:30px; width:30px;border-radius:50%" data-toggle="tooltip" data-placement="bottom" title="Delete"><i class="fas fa-trash-alt"></i></button>
-                        </form>
-                    </td>
-                </tr>  
-              @endforeach
-              @else
-                <td colspan="8" class="text-center"><h4 class="my-4">You have no order yet!! Please order some products</h4></td>
-              @endif
-          </tbody>
-        </table>
-
-        {{$orders->links()}}
-      </div>
+        <section aria-labelledby="shortcuts">
+            <h2 id="shortcuts" class="text-lg font-semibold text-stone-900">Shortcuts</h2>
+            <ul class="mt-4 grid gap-4 sm:grid-cols-3">
+                <li>
+                    <a href="{{ route('product-grids') }}" class="card flex h-full flex-col gap-1 p-5 transition hover:border-stone-400">
+                        <x-icon name="bag" class="size-5 text-stone-500" />
+                        <span class="mt-2 font-semibold text-stone-900">Continue shopping</span>
+                        <span class="text-sm text-stone-500">Browse the latest products.</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('wishlist') }}" class="card flex h-full flex-col gap-1 p-5 transition hover:border-stone-400">
+                        <x-icon name="heart" class="size-5 text-stone-500" />
+                        <span class="mt-2 font-semibold text-stone-900">Wishlist</span>
+                        <span class="text-sm text-stone-500">{{ $wishlistCount }} saved {{ \Illuminate\Support\Str::plural('item', $wishlistCount) }}.</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ route('user-profile') }}" class="card flex h-full flex-col gap-1 p-5 transition hover:border-stone-400">
+                        <x-icon name="user" class="size-5 text-stone-500" />
+                        <span class="mt-2 font-semibold text-stone-900">Edit profile</span>
+                        <span class="text-sm text-stone-500">Update your name and photo.</span>
+                    </a>
+                </li>
+            </ul>
+        </section>
     </div>
-
-  </div>
 @endsection
